@@ -47,31 +47,24 @@ Read I2C connected capacitive sensor measurement MCUs and send data to PC GUI fo
 - Transport data to kb_gui for visualization
   - USB CDC virtual comm port to PC. Baud rate is dynamic, configured by CDC port instantiation. Maximum baud rate is unknown at this time.
 
-# IGNORE PAST THIS POINT - IN DEFINITION
-# Dev Stages and Status
-## Phase 1 - Completed
-- Create Python GUI to display capacitive sensing performance of keyboard
-- GUI directly communicates with each AVR-LA device via UART
-- GUI will decode key map and mesh communication interfaces from each device
-- The PIC32CM-LE will not be used in this phase
-
-## Phase 2 - In progress
-- Migrate communication scheme to PIC32CM-LE Bridge
-- PIC32CM polls each AVR-LA using I2C. The PIC32CM has 4 I2C ports, each connected to 2 AVR-LA clients.
-- PIC32CM-LE will decode keymap and mesh into a single stream to send the GUI
-- The GUI will be modified to use a single communication interface which will not require the data stream merging.
-- This stage is to minimally impact the AVR-LA projects and GUI projects
-
 # GUI Operation:
-- Graphical representation of an 87 key keyboard.
-- GUI will use serial COM port
-  - Phase 1 - multiple connections for connecting to each of the AVR-LA sensing MCUs.  GUI will mesh serial interfaces.  Key mapping to follow specification.
-  - Phase 2 - single connection for connecting to PIC32CM bridge. PIC32CM will mesh serial interfaces.  Key mapping to follow specification.
-- Each key displays the touch status of the key: unpressed, hovered, and touched; depending on the capacitive sensor delta value.
-- Indication is provided by graphically changing key color.  Idle = no color change, Hover = highlight border blue, Touched = highlight border red.
+Graphical representation of an 87 key keyboard.
+- Serial COM port interface to hardware
+  - Option 1 - single connection to PIC32CM bridge
+    - PIC32CM will mesh serial interfaces to follow key map specification
+  - Option 2 - multiple connections each AVR-LA sensing MCUs
+    - GUI will mesh serial interfaces to follow key map specification
+- Each key displays the touch status of the key:
+  - unpressed, hovered, and touched; depending on the capacitive sensor delta value.
+- Indication is provided by graphically by changing key color.
+  - Idle = no color change, Hover = highlight border blue, Touched = highlight border red.
 - Sensor thresholds and hysteresis values are adjustable using the GUI.
-- Clicking each key brings up a tuning visualization form which contains a method to auto tune each sensor's thresholds for hover and touch.
-- Option to send keystrokes to PC to emulate keyboard operation - IGNORE/TBD
+  - Clicking each key brings up a tuning visualization form which contains a method to auto tune each sensor's thresholds for hover and touch.
+- Option to send keystrokes to PC to emulate keyboard operation
+
+## GUI Improvements
+- Add graph of sensor history in key tuning window
+- Remove multi serial function
 
 ## Hover and press methodology:
 - The keys use self cap capacitive sensing technology which provides the ability to detect the user's finger presence as well as when a key is pressed activated.
@@ -87,9 +80,6 @@ Read I2C connected capacitive sensor measurement MCUs and send data to PC GUI fo
 - Brightness/volume control via scrollers - TBD, may be handled by host software
 - Gesture detection (hover swiping across keys) - TBD
 
-## Communication Meshing:
-- All AVR-LA processors will be sending the stream of data with the same protocol.
-- In this stream, non 0 values will be sent for keys the MCU supports.  Non supported keys will be sent as 0s.
-- In Phase 1, the GUI will mesh these communication streams
-- In Phase 2, the PIC32CM will mesh these communication streams
+## Communication Stream:
+- Non 0 values will be sent for keys the MCU supports.  Non supported keys will be sent as 0s.
 - Refer to protocol.md for the serial protocol.
