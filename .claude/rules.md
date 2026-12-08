@@ -1,0 +1,1 @@
+* Do not modify mcc_generated_files folder contents.

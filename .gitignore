@@ -1,0 +1,82 @@
+# .gitignore
+# created by: Andy Appeldorn
+# updated: 2026/12/08
+
+#####
+#vs code
+.vscode/*.mplab-local.json
+.vscode/launch.json
+.vscode/settings.json
+*.mplab-local.json
+settings.json
+cmake/
+_build/
+out/
+
+#####
+#cursor ide
+.cursorindexingignore
+*.log
+
+#####
+# NetBeans directories
+html/
+nbbuild/
+nbdist/
+nbactions.xml
+nb-configuration.xml
+funclist
+# MPLAB X directories - not needed for portability
+**/nbproject/private/
+**/.generated_files/
+**/nbproject/Makefile-*
+**/nbproject/Package-default.bash
+# MPLAB X Build Directories
+[Dd]ebug/
+[Bb]uild/
+[Dd]ist/
+[Dd]isassembly/
+
+#####
+# XC Compiler - Intermediate Build Files
+*.d
+*.pre
+*.p1
+*.lst
+*.sym
+*.obj
+*.o
+*.sdb
+*.obj.dmp
+*.map
+
+#####
+# MCC System and Backup Files
+*.c.bak
+*.h.bak
+*.bak*
+*.mc3.bak*
+*.backup
+defmplabxtrace.log*
+**/queuelogs/
+
+#####
+#python
+venv/
+build/
+dist/
+poc2.5/kb_gui/__pycache__/
+
+#####
+#specstory
+.specstory/
+
+#####
+# Secure/Private directory - not tracked in version control
+[Ss]ecure/
+[Pp]rivate/
+
+###################################
+#project specific directory ignores
+docs
+kb_gui
