@@ -1,0 +1,69 @@
+configVersion: 1.0.0
+componentName: drv_i2c_1
+coreVersion: 5.9.0
+device: PIC32CM2532LE00048
+library: []
+dependency:
+- dependencyPackage: class com.microchip.mcc.harmony.HarmonyModule
+  name: drv_i2c_1
+  type: module
+  version: ''
+- dependencyPackage: ''
+  name: core
+  type: package
+  version: v3.16.2
+customDataClassName: com.microchip.utils_mh3.utils.persistence.CustomModuleData
+data:
+  attachments:
+    children:
+    - children:
+      - attributes:
+          id: drv_i2c_I2C_dependency
+        children:
+        - children:
+          - attributes:
+              id: targetComponentID
+            children:
+            - type: Value
+              value: sercom2
+            type: String
+          - attributes:
+              id: targetAttachmentID
+            children:
+            - type: Value
+              value: SERCOM2_I2C
+            type: String
+          type: Attributes
+        type: DirectDependency
+      type: Attachments
+    type: drv_i2c_1
+  elementPosition: {}
+  symbols:
+    DRV_I2C_NUM_CLIENTS:
+      attributes:
+        id: DRV_I2C_NUM_CLIENTS
+        label: Number of clients
+      type: Integer
+    DRV_I2C_PLIB:
+      attributes:
+        id: DRV_I2C_PLIB
+        label: PLIB Used
+      children:
+      - children:
+        - attributes:
+            id: drv_i2c_1
+            value: SERCOM2
+          type: Dynamic
+        type: Values
+      type: String
+    DRV_I2C_QUEUE_SIZE:
+      attributes:
+        id: DRV_I2C_QUEUE_SIZE
+        label: Transfer Queue Size
+      type: Integer
+    INDEX:
+      attributes:
+        id: INDEX
+        label: INDEX
+      type: Integer
+  userData: {}

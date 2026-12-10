@@ -1,0 +1,26 @@
+{
+  // Use IntelliSense to learn about possible attributes.
+  // Hover to view descriptions of existing attributes.
+  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Note: Properties here can override MPLAB project settings
+      "name": "Debug pic32cmle_bridge: default",
+      "type": "mplab-core-da",
+      "request": "launch",
+      "project": "pic32cmle_bridge",
+      "configuration": "default",
+      "stopOnEntry": true,
+      "preLaunchTask": "pic32cmle_bridge: default - Build",
+      "program": "${workspaceFolder}/out/pic32cmle_bridge/default.elf"
+    },
+    {
+      "name": "Program Only",
+      "type": "mplab-core-da",
+      "request": "launch",
+      "noDebug": true,
+      "program": "${workspaceFolder}/out/pic32cmle_bridge/default.hex"
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+    "version": "1.9",
+    "configurations": [
+        {
+            "name": "default",
+            "id": "",
+            "device": "PIC32CM2532LE00048",
+            "imagePath": "./out/pic32cmle_bridge/default.elf",
+            "toolProperties": "default-tool-base",
+            "tool": "PICkit 5",
+            "packs": [
+                {
+                    "name": "PIC32CM-LE_DFP",
+                    "vendor": "Microchip",
+                    "version": "1.4.336"
+                },
+                {
+                    "name": "CMSIS",
+                    "vendor": "ARM",
+                    "version": "6.3.0"
+                }
+            ],
+            "fileSet": "default",
+            "toolchain": "default-XC32"
+        }
+    ],
+    "propertyGroups": [
+        {
+            "name": "default-XC32",
+            "type": "toolchain",
+            "provider": "microchip.toolchains:xc32@6.00",
+            "properties": {
+                "linker.heap-size": "512",
+                "compiler.extra-include-directories": [
+                    "config.mcc/mcc",
+                    "config.mcc/src",
+                    "config.mcc/src/config/default",
+                    "config.mcc/src/packs/CMSIS",
+                    "config.mcc/src/packs/CMSIS/CMSIS/Core/Include",
+                    "config.mcc/src/packs/PIC32CM2532LE00048_DFP",
+                    "config.mcc/src/third_party/rtos/FreeRTOS/Source/include",
+                    "config.mcc/src/third_party/rtos/FreeRTOS/Source/portable/GCC/ARM_CM23_NTZ/non_secure"
+                ],
+                "compiler++.extra-include-directories": [
+                    "config.mcc/mcc",
+                    "config.mcc/src",
+                    "config.mcc/src/config/default",
+                    "config.mcc/src/packs/CMSIS",
+                    "config.mcc/src/packs/CMSIS/CMSIS/Core/Include",
+                    "config.mcc/src/packs/PIC32CM2532LE00048_DFP",
+                    "config.mcc/src/third_party/rtos/FreeRTOS/Source/include",
+                    "config.mcc/src/third_party/rtos/FreeRTOS/Source/portable/GCC/ARM_CM23_NTZ/non_secure"
+                ],
+                "linker.no-device-startup-code": "true",
+                "compiler.isolate-each-function": "true",
+                "compiler.optimization-level": "-O1",
+                "compiler.place-data-into-section": "true",
+                "linker.remove-unused-sections": "true",
+                "compiler++.isolate-each-function": "true",
+                "compiler++.optimization-level": "-O1"
+            }
+        },
+        {
+            "name": "default-tool-base",
+            "type": "tool",
+            "properties": {
+                "debugoptions.debug-startup": "Halt at main"
+            }
+        }
+    ],
+    "fileSets": [
+        {
+            "name": "default",
+            "files": [
+                {
+                    "include": "**/*",
+                    "exclude": "**/@(build|_build|out|cmake|.vscode)/**/*"
+                },
+                "config.mcc/src/config/default/peripheral/nvmctrl/plib_nvmctrl.c",
+                "config.mcc/src/config/default/peripheral/evsys/plib_evsys.c",
+                "config.mcc/src/config/default/peripheral/pm/plib_pm.c",
+                "config.mcc/src/main.c",
+                "config.mcc/src/config/default/initialization.c",
+                "config.mcc/src/config/default/interrupts.c",
+                "config.mcc/src/config/default/exceptions.c",
+                "config.mcc/src/config/default/PIC32CM2532LE00048.ld",
+                "config.mcc/src/config/default/stdio/xc32_monitor.c",
+                "config.mcc/src/config/default/peripheral/port/plib_port.c",
+                "config.mcc/src/config/default/peripheral/clock/plib_clock.c",
+                "config.mcc/src/config/default/peripheral/nvic/plib_nvic.c",
+                "config.mcc/src/config/default/startup_xc32.c",
+                "config.mcc/src/config/default/libc_syscalls.c",
+                "config.mcc/src/config/default/driver/usb/usbfsv1/src/drv_usbfsv1.c",
+                "config.mcc/src/config/default/driver/usb/usbfsv1/src/drv_usbfsv1_device.c",
+                "config.mcc/src/config/default/usb_device_init_data.c",
+                "config.mcc/src/config/default/usb/src/usb_device.c",
+                "config.mcc/src/config/default/usb/src/usb_device_cdc.c",
+                "config.mcc/src/config/default/usb/src/usb_device_cdc_acm.c",
+                "config.mcc/src/config/default/freertos_hooks.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/croutine.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/list.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/queue.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/FreeRTOS_tasks.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/timers.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/event_groups.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/stream_buffer.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/portable/MemMang/heap_1.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/portable/GCC/ARM_CM23_NTZ/non_secure/port.c",
+                "config.mcc/src/third_party/rtos/FreeRTOS/Source/portable/GCC/ARM_CM23_NTZ/non_secure/portasm.c",
+                "config.mcc/src/config/default/system/int/src/sys_int.c",
+                "config.mcc/src/config/default/osal/osal_freertos.c",
+                "config.mcc/src/app.c",
+                "config.mcc/src/config/default/tasks.c",
+                "config.mcc/src/config/default/driver/i2c/src/drv_i2c.c",
+                "config.mcc/src/config/default/peripheral/sercom/i2c_master/plib_sercom2_i2c_master.c",
+                "config.mcc/src/config/default/peripheral/sercom/i2c_master/plib_sercom1_i2c_master.c"
+            ]
+        }
+    ]
+}
