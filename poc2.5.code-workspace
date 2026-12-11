@@ -14,6 +14,9 @@
 		},
 		{
 			"path": "avr-la_cnano"
+		},
+		{
+			"path": "kb_gui"
 		}
 	]
 }
