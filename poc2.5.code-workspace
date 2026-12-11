@@ -18,5 +18,8 @@
 		{
 			"path": "kb_gui"
 		}
-	]
+	],
+	"settings": {
+		"specstory.cloudSync.enabled": "never"
+	}
 }
