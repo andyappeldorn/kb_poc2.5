@@ -32,19 +32,26 @@
     EXCEED AMOUNT OF FEES, IF ANY, YOU PAID DIRECTLY TO MICROCHIP FOR 
     THIS SOFTWARE.
 */
+#include "i2c_registers.h"
 #include "mcc_generated_files/system/system.h"
-#include "mcc_generated_files/touch/example/touch_example.h"
+//#include "mcc_generated_files/touch/touch.h"
 
-/*
-    Main application
-*/
+extern volatile uint8_t measurement_done_touch;
 
 int main(void)
 {
     SYSTEM_Initialize();
+    I2C_REG_Initialize();
 
-    while(1)
+    while (1)
     {
-        touch_mainloop_example();
-    }    
+        touch_process();
+        touchTuneProcess();
+
+        if (measurement_done_touch == 1)
+        {
+            measurement_done_touch = 0;
+            I2C_REG_Update();
+        }
+    }
 }
