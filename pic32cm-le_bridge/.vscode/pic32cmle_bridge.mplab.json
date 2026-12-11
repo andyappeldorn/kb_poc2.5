@@ -7,7 +7,7 @@
             "device": "PIC32CM2532LE00048",
             "imagePath": "./out/pic32cmle_bridge/default.elf",
             "toolProperties": "default-tool-base",
-            "tool": "PICkit 5",
+            "tool": "ICD 5",
             "packs": [
                 {
                     "name": "PIC32CM-LE_DFP",
