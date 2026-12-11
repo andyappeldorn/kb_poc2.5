@@ -1,6 +1,6 @@
 configVersion: 1.0.0
 componentName: drv_usbfs_v1
-coreVersion: 5.9.0
+coreVersion: 5.9.2
 device: PIC32CM2532LE00048
 library: []
 dependency:
@@ -22,8 +22,8 @@ data:
     - children:
       - attributes:
           id: drv_usbfs_v1
-          x: '396'
-          y: '411'
+          x: '594'
+          y: '96'
         type: ElementPosition
       type: ElementPositions
     type: ComponentGraph

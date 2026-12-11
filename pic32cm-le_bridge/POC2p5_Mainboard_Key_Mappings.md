@@ -24,7 +24,9 @@ Source: `2026-12-08-POC2p5_Mainboard_Key_Mappings.xlsx`, sheet `POC2P5_Keymaps`.
 | SERCOM4 (alt) | AVR3 | AVR4 |
 | SERCOM1 | AVR5 | AVR6 |
 | SERCOM0 | AVR7 | AVR8 |
-
+- note: STEMMA is on SERCOM4 (alt) 
+    - STEMMA_INT - PA00
+    - STEMMA_GPIO - PA01
 
 ## AVR1
 

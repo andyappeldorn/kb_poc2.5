@@ -60,6 +60,14 @@ void NVIC_Initialize( void )
     NVIC_SetPriority(SysTick_IRQn, 3);
     NVIC_SetPriority(USB_IRQn, 3);
     NVIC_EnableIRQ(USB_IRQn);
+    NVIC_SetPriority(SERCOM0_0_IRQn, 3);
+    NVIC_EnableIRQ(SERCOM0_0_IRQn);
+    NVIC_SetPriority(SERCOM0_1_IRQn, 3);
+    NVIC_EnableIRQ(SERCOM0_1_IRQn);
+    NVIC_SetPriority(SERCOM0_2_IRQn, 3);
+    NVIC_EnableIRQ(SERCOM0_2_IRQn);
+    NVIC_SetPriority(SERCOM0_OTHER_IRQn, 3);
+    NVIC_EnableIRQ(SERCOM0_OTHER_IRQn);
     NVIC_SetPriority(SERCOM1_0_IRQn, 3);
     NVIC_EnableIRQ(SERCOM1_0_IRQn);
     NVIC_SetPriority(SERCOM1_1_IRQn, 3);
@@ -76,6 +84,14 @@ void NVIC_Initialize( void )
     NVIC_EnableIRQ(SERCOM2_2_IRQn);
     NVIC_SetPriority(SERCOM2_OTHER_IRQn, 3);
     NVIC_EnableIRQ(SERCOM2_OTHER_IRQn);
+    NVIC_SetPriority(SERCOM4_0_IRQn, 3);
+    NVIC_EnableIRQ(SERCOM4_0_IRQn);
+    NVIC_SetPriority(SERCOM4_1_IRQn, 3);
+    NVIC_EnableIRQ(SERCOM4_1_IRQn);
+    NVIC_SetPriority(SERCOM4_2_IRQn, 3);
+    NVIC_EnableIRQ(SERCOM4_2_IRQn);
+    NVIC_SetPriority(SERCOM4_OTHER_IRQn, 3);
+    NVIC_EnableIRQ(SERCOM4_OTHER_IRQn);
 
 
 

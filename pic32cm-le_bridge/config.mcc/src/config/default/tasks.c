@@ -90,18 +90,16 @@ static void F_AVR_CAP_TOUCH_Tasks(void *pvParameters)
 
     while (true)
     {
-        /* Wait for falling-edge interrupt from either AVR, with 100ms fallback */
+        /* 100ms polling fallback until full EIC interrupt support is added */
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
 
-        /* Read whichever AVR(s) have asserted their interrupt (pin LOW) */
-        if (GPIO_INT1_Get() == 0U)
+        /* Read all 8 AVRs whose INT pin is asserted (active low) */
+        for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
         {
-            AVR_CAP_TOUCH_ReadDeltas(AVR_INSTANCE_U1);
-        }
-        if (GPIO_INT2_Get() == 0U)
-        {
-            AVR_CAP_TOUCH_ReadDeltas(AVR_INSTANCE_U2);
-            AVR_CAP_TOUCH_ReadScrollers(AVR_INSTANCE_U2);
+            if (AVR_CAP_TOUCH_IntPinLow((AVR_INSTANCE)i))
+            {
+                AVR_CAP_TOUCH_ReadDeltas((AVR_INSTANCE)i);
+            }
         }
     }
 }

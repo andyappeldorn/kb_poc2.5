@@ -1,34 +1,4 @@
-# PIC32CMLE Bridge - USB CDC Cap Touch Bridge
-
-## Project Overview
-USB CDC (Communications Device Class) virtual COM port bridge firmware for PIC32CM2532LE00048 (ARM Cortex-M23, 48MHz). Reads capacitive touch sensor delta values from two AVR DA devices over I2C and streams them out the USB CDC port.
-
-## Hardware
-- **MCU:** PIC32CM2532LE00048
-- **USB:** Full Speed device, VBUS sense on PA23
-- **Clock:** DFLL48M at 48MHz (required for USB FS)
-- **Debug:** ICD 5
-- **I2C Bus 1 (Dell U1):** SERCOM1 — PA08 (SDA), PA09 (SCL), PA10 (INT), PA11 (EN)
-- **I2C Bus 2 (Dell U2):** SERCOM2 — PA12 (SDA), PA13 (SCL), PA14 (INT), PA15 (EN)
-- **I2C Slaves:** AVR128DA48 cap touch controllers, address 0x50, 28 channels each
-
-## Architecture
-- MPLAB Harmony v3 framework
-- FreeRTOS v11.1.0 (preemptive, 1000Hz tick, 8KB heap)
-- USB Device CDC class (single COM port instance)
-- Endpoints: EP0 control (64B), EP1 IN interrupt (16B), EP2 IN/OUT bulk (64B)
-- VID/PID: 0x04D8/0x000A
-- I2C Master: DRV_I2C synchronous (blocking) mode, 100kHz, 2 instances
-
-## FreeRTOS Tasks
-| Task | Stack | Priority | Period | Purpose |
-|------|-------|----------|--------|---------|
-| USB_DEVICE_TASKS | 1024 | 1 | 10ms | USB device layer |
-| DRV_USBFSV1_TASKS | 1024 | 1 | 10ms | USB FS driver |
-| AVR_I2C_Tasks | 256 | 2 | 10ms | Read cap touch deltas from both AVRs |
-| APP_Tasks | 128 | 1 | tight | USB CDC state machine |
-
-## Progress
+## Progress of POC2
 
 ### 2026-07-28
 - [x] Project restructured from `pic32cmle_bridge/` subdirectory to root
@@ -53,11 +23,25 @@ USB CDC (Communications Device Class) virtual COM port bridge firmware for PIC32
 - [x] Added FreeRTOS task `F_AVR_CAP_TOUCH_Tasks` (priority 2, 10ms period)
 - [x] I2C initialization happens inside the task (after scheduler starts, required for synchronous DRV_I2C)
 
+@agent - purge above once features ported to POC2.5
+
+### 2026-12-11
+- [x] Expanded I2C host ports from 2 to 4 buses with 2 clients each (8 AVR-LA instances)
+  - MCC: Added SERCOM0 and SERCOM4 I2C master peripherals (DRV_I2C_INDEX_0..3)
+  - MCC: Configured GPIO INT/EN pins for all 8 AVRs
+  - Rewrote `avr_cap_touch.c/.h` with data-driven config table mapping AVR1-8 to bus+address
+  - 4 DRV_HANDLE (one per bus), shared by base/offset AVRs via per-instance I2C address
+  - Task loop polls all 8 INT pins on 100ms fallback timer
+  - EIC interrupt support deferred: PA19 (AVR6) and PB03 (AVR8) both map to EXTINT3
+  - Legacy `AVR_INSTANCE_U1`/`U2` aliases kept for `cap_stream.c` compatibility
+
 ### TODO
-- [ ] Wire `AVR_CAP_TOUCH_GetCdcBuffer()` into USB CDC write path (replace echo)
+- [ ] Update key mappings and cap_stream for 8 AVR-LA controllers (from POC2 2-AVR-DA layout)
+- [ ] Verify AVR_NUM_CHANNELS for AVR-LA (currently 28, inherited from AVR-DA)
+- [ ] Verify AVR_I2C_ADDR_BASE (0x50) and AVR_I2C_ADDR_OFFSET (0x51) match AVR-LA config
+- [ ] Resolve EIC EXTINT3 conflict (PA19/AVR6 vs PB03/AVR8) for interrupt-driven reads
+- [ ] Implement MCU cap measurement sync
+- [ ] Wire cap_stream into USB CDC write path
 - [ ] Define CDC packet framing protocol (header, sync, checksum)
-- [ ] Use INT GPIO pins to trigger reads only when data is ready (instead of polling)
 - [ ] Update VID/PID and descriptor strings for production
-- [ ] Increase app task stack size if needed (currently 128 words / 512 bytes)
 - [ ] Add I2C error recovery / retry logic
-- [ ] Test enumeration on Windows/Linux/Mac hosts

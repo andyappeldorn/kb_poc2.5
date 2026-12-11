@@ -5,14 +5,74 @@
 #include "task.h"
 
 /*============================================================================
+ * Per-instance configuration table
+ *
+ * Each AVR maps to a DRV_I2C index (which SERCOM bus) and an I2C slave
+ * address (base or offset position on that bus).
+ *============================================================================*/
+
+typedef struct {
+    uint8_t  drvI2cIndex;
+    uint16_t i2cAddress;
+} AVR_PORT_CONFIG;
+
+static const AVR_PORT_CONFIG avrConfig[AVR_NUM_INSTANCES] = {
+    /* Port 0: SERCOM2 (alt) — DRV_I2C_INDEX_2 */
+    { DRV_I2C_INDEX_2, AVR_I2C_ADDR_BASE   },  /* AVR1 */
+    { DRV_I2C_INDEX_2, AVR_I2C_ADDR_OFFSET },  /* AVR2 */
+    /* Port 1: SERCOM4 (alt) — DRV_I2C_INDEX_3 */
+    { DRV_I2C_INDEX_3, AVR_I2C_ADDR_BASE   },  /* AVR3 */
+    { DRV_I2C_INDEX_3, AVR_I2C_ADDR_OFFSET },  /* AVR4 */
+    /* Port 2: SERCOM1 — DRV_I2C_INDEX_1 */
+    { DRV_I2C_INDEX_1, AVR_I2C_ADDR_BASE   },  /* AVR5 */
+    { DRV_I2C_INDEX_1, AVR_I2C_ADDR_OFFSET },  /* AVR6 */
+    /* Port 3: SERCOM0 — DRV_I2C_INDEX_0 */
+    { DRV_I2C_INDEX_0, AVR_I2C_ADDR_BASE   },  /* AVR7 */
+    { DRV_I2C_INDEX_0, AVR_I2C_ADDR_OFFSET },  /* AVR8 */
+};
+
+/*============================================================================
  * Private Data
  *============================================================================*/
 
-static DRV_HANDLE i2cHandle[AVR_NUM_INSTANCES];
+static DRV_HANDLE i2cHandle[DRV_I2C_INSTANCES_NUMBER];
 static AVR_TOUCH_DATA touchData[AVR_NUM_INSTANCES];
 
-/* Task handle for interrupt-driven notification */
 static TaskHandle_t avrTaskHandle = NULL;
+
+/*============================================================================
+ * Private helpers
+ *============================================================================*/
+
+static DRV_HANDLE AVR_GetBusHandle(AVR_INSTANCE instance)
+{
+    return i2cHandle[avrConfig[instance].drvI2cIndex];
+}
+
+static uint16_t AVR_GetAddress(AVR_INSTANCE instance)
+{
+    return avrConfig[instance].i2cAddress;
+}
+
+/*============================================================================
+ * GPIO helpers — INT pin read per AVR
+ *============================================================================*/
+
+bool AVR_CAP_TOUCH_IntPinLow(AVR_INSTANCE instance)
+{
+    switch (instance)
+    {
+        case AVR_INSTANCE_AVR1: return (GPIO_AVR1_INT_Get() == 0U);
+        case AVR_INSTANCE_AVR2: return (GPIO_AVR2_INT_Get() == 0U);
+        case AVR_INSTANCE_AVR3: return (GPIO_AVR3_INT_Get() == 0U);
+        case AVR_INSTANCE_AVR4: return (GPIO_AVR4_INT_Get() == 0U);
+        case AVR_INSTANCE_AVR5: return (GPIO_AVR5_INT_Get() == 0U);
+        case AVR_INSTANCE_AVR6: return (GPIO_AVR6_INT_Get() == 0U);
+        case AVR_INSTANCE_AVR7: return (GPIO_AVR7_INT_Get() == 0U);
+        case AVR_INSTANCE_AVR8: return (GPIO_AVR8_INT_Get() == 0U);
+        default:                return false;
+    }
+}
 
 /*============================================================================
  * Public Functions
@@ -20,9 +80,15 @@ static TaskHandle_t avrTaskHandle = NULL;
 
 void AVR_CAP_TOUCH_Initialize(void)
 {
+    /* Open one handle per I2C bus */
+    for (uint8_t port = 0; port < DRV_I2C_INSTANCES_NUMBER; port++)
+    {
+        i2cHandle[port] = DRV_I2C_Open(port, DRV_IO_INTENT_READWRITE);
+    }
+
+    /* Zero-init all instance data */
     for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
     {
-        i2cHandle[i] = DRV_I2C_Open(i, DRV_IO_INTENT_READWRITE);
         touchData[i].valid = false;
         touchData[i].readCount = 0;
         touchData[i].errorCount = 0;
@@ -41,7 +107,8 @@ AVR_STATUS AVR_CAP_TOUCH_ReadDeltas(AVR_INSTANCE instance)
         return AVR_STATUS_NOT_INITIALIZED;
     }
 
-    if (i2cHandle[instance] == DRV_HANDLE_INVALID)
+    DRV_HANDLE handle = AVR_GetBusHandle(instance);
+    if (handle == DRV_HANDLE_INVALID)
     {
         return AVR_STATUS_NOT_INITIALIZED;
     }
@@ -50,8 +117,8 @@ AVR_STATUS AVR_CAP_TOUCH_ReadDeltas(AVR_INSTANCE instance)
     uint8_t rxBuf[AVR_DELTA_SIZE_BYTES];
 
     bool success = DRV_I2C_WriteReadTransfer(
-        i2cHandle[instance],
-        AVR_I2C_ADDRESS,
+        handle,
+        AVR_GetAddress(instance),
         &regAddr,
         1,
         rxBuf,
@@ -84,7 +151,8 @@ AVR_STATUS AVR_CAP_TOUCH_ReadScrollers(AVR_INSTANCE instance)
         return AVR_STATUS_NOT_INITIALIZED;
     }
 
-    if (i2cHandle[instance] == DRV_HANDLE_INVALID)
+    DRV_HANDLE handle = AVR_GetBusHandle(instance);
+    if (handle == DRV_HANDLE_INVALID)
     {
         return AVR_STATUS_NOT_INITIALIZED;
     }
@@ -93,8 +161,8 @@ AVR_STATUS AVR_CAP_TOUCH_ReadScrollers(AVR_INSTANCE instance)
     uint8_t rxBuf[AVR_SCROLLER_SIZE_BYTES];
 
     bool success = DRV_I2C_WriteReadTransfer(
-        i2cHandle[instance],
-        AVR_I2C_ADDRESS,
+        handle,
+        AVR_GetAddress(instance),
         &regAddr,
         1,
         rxBuf,
@@ -120,8 +188,10 @@ AVR_STATUS AVR_CAP_TOUCH_ReadScrollers(AVR_INSTANCE instance)
 
 void AVR_CAP_TOUCH_ReadAll(void)
 {
-    AVR_CAP_TOUCH_ReadDeltas(AVR_INSTANCE_U1);
-    AVR_CAP_TOUCH_ReadDeltas(AVR_INSTANCE_U2);
+    for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
+    {
+        AVR_CAP_TOUCH_ReadDeltas((AVR_INSTANCE)i);
+    }
 }
 
 const AVR_TOUCH_DATA* AVR_CAP_TOUCH_GetData(AVR_INSTANCE instance)
@@ -135,6 +205,12 @@ const AVR_TOUCH_DATA* AVR_CAP_TOUCH_GetData(AVR_INSTANCE instance)
 
 /*============================================================================
  * EIC Initialization and ISR Handlers
+ *
+ * TODO: expand EIC for all 8 AVR INT pins.  PA19 (AVR6) and PB03 (AVR8)
+ * both map to EXTINT3, so full EIC coverage needs a workaround (mux
+ * switching or GPIO polling for one of the two).  For now, use polling
+ * fallback in the task loop — the 100ms timeout ensures reads happen
+ * even without EIC.
  *============================================================================*/
 
 void AVR_CAP_TOUCH_SetTaskHandle(void *handle)
@@ -144,59 +220,5 @@ void AVR_CAP_TOUCH_SetTaskHandle(void *handle)
 
 void AVR_CAP_TOUCH_EIC_Initialize(void)
 {
-    /* Enable GCLK for EIC (GCLK_ID = 4) using GCLK0 (48 MHz) */
-    GCLK_REGS->GCLK_PCHCTRL[4] = GCLK_PCHCTRL_GEN_GCLK0 | GCLK_PCHCTRL_CHEN_Msk;
-    while ((GCLK_REGS->GCLK_PCHCTRL[4] & GCLK_PCHCTRL_CHEN_Msk) == 0U);
-
-    /* Reset EIC */
-    EIC_REGS->EIC_CTRLA = EIC_CTRLA_SWRST_Msk;
-    while ((EIC_REGS->EIC_SYNCBUSY & EIC_SYNCBUSY_SWRST_Msk) != 0U);
-
-    /* Configure EXTINT[1] (PA10/U1) and EXTINT[3] (PA14/U2) for falling edge
-     * CONFIG0 layout: each EXTINT uses 4 bits (3 SENSE + 1 FILTEN)
-     *   EXTINT1: bits [7:4]  -> SENSE=0x2 (falling), FILTEN=1
-     *   EXTINT3: bits [15:12] -> SENSE=0x2 (falling), FILTEN=1
-     */
-    EIC_REGS->EIC_CONFIG0 = (0x2UL << 4) | (1UL << 7)
-                          | (0x2UL << 12) | (1UL << 15);
-
-    /* Enable interrupts for EXTINT[1] and EXTINT[3] */
-    EIC_REGS->EIC_INTENSET = (1UL << 1) | (1UL << 3);
-
-    /* Enable EIC */
-    EIC_REGS->EIC_CTRLA = EIC_CTRLA_ENABLE_Msk;
-    while ((EIC_REGS->EIC_SYNCBUSY & EIC_SYNCBUSY_ENABLE_Msk) != 0U);
-
-    /* Enable in NVIC */
-    NVIC_SetPriority(4, 3);   /* EIC_EXTINT_1_IRQn = 4 */
-    NVIC_EnableIRQ(4);
-    NVIC_SetPriority(6, 3);   /* EIC_EXTINT_3_IRQn = 6 */
-    NVIC_EnableIRQ(6);
+    /* Placeholder — EIC rework deferred until EXTINT conflict resolved */
 }
-
-/* EIC EXTINT1 ISR — PA10 falling edge from AVR U1 */
-void EIC_EXTINT_1_Handler(void)
-{
-    EIC_REGS->EIC_INTFLAG = (1UL << 1);
-
-    if (avrTaskHandle != NULL)
-    {
-        BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-        vTaskNotifyGiveFromISR(avrTaskHandle, &xHigherPriorityTaskWoken);
-        portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
-    }
-}
-
-/* EIC EXTINT3 ISR — PA14 falling edge from AVR U2 */
-void EIC_EXTINT_3_Handler(void)
-{
-    EIC_REGS->EIC_INTFLAG = (1UL << 3);
-
-    if (avrTaskHandle != NULL)
-    {
-        BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-        vTaskNotifyGiveFromISR(avrTaskHandle, &xHigherPriorityTaskWoken);
-        portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
-    }
-}
-

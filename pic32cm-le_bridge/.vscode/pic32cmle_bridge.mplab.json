@@ -113,7 +113,9 @@
                 "config.mcc/src/config/default/tasks.c",
                 "config.mcc/src/config/default/driver/i2c/src/drv_i2c.c",
                 "config.mcc/src/config/default/peripheral/sercom/i2c_master/plib_sercom2_i2c_master.c",
-                "config.mcc/src/config/default/peripheral/sercom/i2c_master/plib_sercom1_i2c_master.c"
+                "config.mcc/src/config/default/peripheral/sercom/i2c_master/plib_sercom1_i2c_master.c",
+                "config.mcc/src/config/default/peripheral/sercom/i2c_master/plib_sercom0_i2c_master.c",
+                "config.mcc/src/config/default/peripheral/sercom/i2c_master/plib_sercom4_i2c_master.c"
             ]
         }
     ]

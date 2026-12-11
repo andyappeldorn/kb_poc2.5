@@ -1,6 +1,6 @@
 configVersion: 1.0.0
 componentName: drv_i2c_0
-coreVersion: 5.9.0
+coreVersion: 5.9.2
 device: PIC32CM2532LE00048
 library: []
 dependency:
@@ -25,13 +25,13 @@ data:
               id: targetComponentID
             children:
             - type: Value
-              value: sercom1
+              value: sercom0
             type: String
           - attributes:
               id: targetAttachmentID
             children:
             - type: Value
-              value: SERCOM1_I2C
+              value: SERCOM0_I2C
             type: String
           type: Attributes
         type: DirectDependency
@@ -43,6 +43,12 @@ data:
       attributes:
         id: DRV_I2C_NUM_CLIENTS
         label: Number of clients
+      children:
+      - children:
+        - attributes:
+            value: '2'
+          type: User
+        type: Values
       type: Integer
     DRV_I2C_PLIB:
       attributes:
@@ -52,7 +58,7 @@ data:
       - children:
         - attributes:
             id: drv_i2c_0
-            value: SERCOM1
+            value: SERCOM0
           type: Dynamic
         type: Values
       type: String

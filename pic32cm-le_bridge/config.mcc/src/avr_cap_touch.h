@@ -12,28 +12,54 @@ extern "C" {
  * Configuration
  *============================================================================*/
 
-#define AVR_I2C_ADDRESS             0x50
+/* I2C slave addresses — base and offset devices on each bus */
+#define AVR_I2C_ADDR_BASE           0x50
+#define AVR_I2C_ADDR_OFFSET         0x51
+
+/* TODO: verify AVR_NUM_CHANNELS for AVR-LA (POC2 AVR-DA used 28) */
 #define AVR_NUM_CHANNELS            28
 #define AVR_DELTA_SIZE_BYTES        (AVR_NUM_CHANNELS * 2)  /* int16_t per channel */
 
-/* AVR DA register map addresses (read only from bridge perspective) */
+/* AVR register map addresses (read only from bridge perspective) */
 #define AVR_REG_DELTA_BASE          0x10
 #define AVR_REG_SCROLLER_BASE       0xF4
 #define AVR_NUM_SCROLLERS           3
 #define AVR_SCROLLER_ENTRY_SIZE     4
 #define AVR_SCROLLER_SIZE_BYTES     (AVR_NUM_SCROLLERS * AVR_SCROLLER_ENTRY_SIZE)
 
-/* Number of AVR DA instances on this bridge */
-#define AVR_NUM_INSTANCES           2
+/* I2C port topology: 4 buses, 2 AVR-LA devices per bus */
+#define AVR_NUM_I2C_PORTS           4
+#define AVR_CLIENTS_PER_PORT        2
+#define AVR_NUM_INSTANCES           (AVR_NUM_I2C_PORTS * AVR_CLIENTS_PER_PORT) /* 8 */
 
 /*============================================================================
  * Data Types
  *============================================================================*/
 
+/*
+ * Hardware mapping (from POC2p5_Mainboard_Key_Mappings.md):
+ *
+ *   DRV_I2C_INDEX  SERCOM        Base AVR   Offset AVR
+ *   ─────────────  ────────────  ─────────  ──────────
+ *   2              SERCOM2 (alt) AVR1       AVR2
+ *   3              SERCOM4 (alt) AVR3       AVR4
+ *   1              SERCOM1       AVR5       AVR6
+ *   0              SERCOM0       AVR7       AVR8
+ */
 typedef enum {
-    AVR_INSTANCE_U1 = 0,   /* DRV_I2C_INDEX_0, SERCOM1 */
-    AVR_INSTANCE_U2 = 1    /* DRV_I2C_INDEX_1, SERCOM2 */
+    AVR_INSTANCE_AVR1 = 0,  /* SERCOM2, base addr  */
+    AVR_INSTANCE_AVR2 = 1,  /* SERCOM2, offset addr */
+    AVR_INSTANCE_AVR3 = 2,  /* SERCOM4, base addr  */
+    AVR_INSTANCE_AVR4 = 3,  /* SERCOM4, offset addr */
+    AVR_INSTANCE_AVR5 = 4,  /* SERCOM1, base addr  */
+    AVR_INSTANCE_AVR6 = 5,  /* SERCOM1, offset addr */
+    AVR_INSTANCE_AVR7 = 6,  /* SERCOM0, base addr  */
+    AVR_INSTANCE_AVR8 = 7   /* SERCOM0, offset addr */
 } AVR_INSTANCE;
+
+/* Legacy aliases — keep cap_stream.c compiling until key-map rework */
+#define AVR_INSTANCE_U1  AVR_INSTANCE_AVR1
+#define AVR_INSTANCE_U2  AVR_INSTANCE_AVR2
 
 typedef enum {
     AVR_STATUS_OK = 0,
@@ -55,50 +81,20 @@ typedef struct {
  * Public API
  *============================================================================*/
 
-/**
- * @brief Initialize the AVR cap touch driver.
- *        Opens I2C driver handles for both instances.
- *        Call from APP_Initialize() or system init.
- */
 void AVR_CAP_TOUCH_Initialize(void);
 
-/**
- * @brief Read delta values from a single AVR instance.
- *        Blocking call - uses DRV_I2C_WriteReadTransfer.
- * @param instance Which AVR (U1 or U2)
- * @return AVR_STATUS_OK on success, AVR_STATUS_I2C_ERROR on failure
- */
 AVR_STATUS AVR_CAP_TOUCH_ReadDeltas(AVR_INSTANCE instance);
 
-/**
- * @brief Read scroller data (delta, position, state) from a single AVR instance.
- *        Only meaningful for U2 which has scrollers configured.
- * @param instance Which AVR (U1 or U2)
- * @return AVR_STATUS_OK on success, AVR_STATUS_I2C_ERROR on failure
- */
 AVR_STATUS AVR_CAP_TOUCH_ReadScrollers(AVR_INSTANCE instance);
 
-/**
- * @brief Read deltas from both instances.
- */
 void AVR_CAP_TOUCH_ReadAll(void);
 
-/**
- * @brief Get pointer to the touch data for a given instance.
- * @param instance Which AVR (U1 or U2)
- * @return Pointer to AVR_TOUCH_DATA (valid for lifetime of program)
- */
 const AVR_TOUCH_DATA* AVR_CAP_TOUCH_GetData(AVR_INSTANCE instance);
 
-/**
- * @brief Store the FreeRTOS task handle used for EIC notifications.
- */
+bool AVR_CAP_TOUCH_IntPinLow(AVR_INSTANCE instance);
+
 void AVR_CAP_TOUCH_SetTaskHandle(void *handle);
 
-/**
- * @brief Initialize EIC for falling-edge detection on PA10 (U1) and PA14 (U2).
- *        Call after AVR_CAP_TOUCH_Initialize and AVR_CAP_TOUCH_SetTaskHandle.
- */
 void AVR_CAP_TOUCH_EIC_Initialize(void);
 
 #ifdef __cplusplus

@@ -88,17 +88,27 @@ extern "C" {
 // *****************************************************************************
 /* I2C Driver Instance 0 Configuration Options */
 #define DRV_I2C_INDEX_0                       0
-#define DRV_I2C_CLIENTS_NUMBER_IDX0           1
+#define DRV_I2C_CLIENTS_NUMBER_IDX0           2
 #define DRV_I2C_CLOCK_SPEED_IDX0              100
 
 /* I2C Driver Instance 1 Configuration Options */
 #define DRV_I2C_INDEX_1                       1
-#define DRV_I2C_CLIENTS_NUMBER_IDX1           1
+#define DRV_I2C_CLIENTS_NUMBER_IDX1           2
 #define DRV_I2C_CLOCK_SPEED_IDX1              100
 
-/* I2C Driver Common Configuration Options */
-#define DRV_I2C_INSTANCES_NUMBER              (2U)
+/* I2C Driver Instance 2 Configuration Options */
+#define DRV_I2C_INDEX_2                       2
+#define DRV_I2C_CLIENTS_NUMBER_IDX2           2
+#define DRV_I2C_CLOCK_SPEED_IDX2              100
 
+/* I2C Driver Common Configuration Options */
+#define DRV_I2C_INSTANCES_NUMBER              (4U)
+
+
+/* I2C Driver Instance 3 Configuration Options */
+#define DRV_I2C_INDEX_3                       3
+#define DRV_I2C_CLIENTS_NUMBER_IDX3           2
+#define DRV_I2C_CLOCK_SPEED_IDX3              100
 
 
 

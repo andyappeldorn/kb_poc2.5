@@ -1,6 +1,6 @@
 configVersion: 1.0.0
 componentName: sercom1
-coreVersion: 5.9.0
+coreVersion: 5.9.2
 device: PIC32CM2532LE00048
 library: []
 dependency:
@@ -25,7 +25,7 @@ data:
               id: targetComponentID
             children:
             - type: Value
-              value: drv_i2c_0
+              value: drv_i2c_1
             type: String
           - attributes:
               id: targetAttachmentID
@@ -68,8 +68,8 @@ data:
     - children:
       - attributes:
           id: sercom1
-          x: '64'
-          y: '288'
+          x: '22'
+          y: '318'
         type: ElementPosition
       type: ElementPositions
     type: ComponentGraph

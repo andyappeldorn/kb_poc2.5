@@ -1,6 +1,6 @@
 configVersion: 1.0.0
-coreVersion: 5.9.0
-spaHostVersion: 1.3.0
+coreVersion: 5.9.2
+spaHostVersion: 1.3.1
 device: PIC32CM2532LE00048
 deviceLibrary: {}
 groupModules: []
@@ -13,12 +13,16 @@ modules:
 - drv_i2c
 - drv_i2c_0
 - drv_i2c_1
+- drv_i2c_2
+- drv_i2c_3
 - drv_usbfs_v1
 - evsys
 - nvmctrl
 - pm
+- sercom0
 - sercom1
 - sercom2
+- sercom4
 - usb_device
 - usb_device_cdc
 - usb_device_cdc_0
@@ -32,9 +36,9 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\PIC32CM2532LE00048.ld
   hash: def9f001832dccae60e7e1c10a291e2dfa36ba9f13f7a0057c44e7de27617d2e
 - file: ..\src\config\default\configuration.h
-  hash: d532e590d156101200a4c9a251b8e35e92c2359cfd34d63f5452b6cdaa143f54
+  hash: 02d895255a59de08771d01304ae7a42c502674ce7afa7d48616d68b9629540d0
 - file: ..\src\config\default\definitions.h
-  hash: a3cda67f09c50c6fc71036cfc64336455c0db69f54d1707708396979d93d78e8
+  hash: 34d3b50c973b8c1c4a1485880544f19bc4fd38317ce45526fb420cb734a419b2
 - file: ..\src\config\default\device.h
   hash: 3a1677e1e098605688f4f8c22629b75053467050ce2eff14a4720a5ca3293957
 - file: ..\src\config\default\device_cache.h
@@ -72,11 +76,11 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\freertos_hooks.c
   hash: c97b8f92ad60ff513a27ac7a27b3c6824b75005eb8f7b85fe5ae18deaf568c4e
 - file: ..\src\config\default\initialization.c
-  hash: 98d8f0a15f3cf39e3eccf7602c1dcec7369556b04052693232ca6e15d2466d4b
+  hash: c1d962c79de42836809e8704ba8e903c39287e108b8abf842d89a9f8e3fb18bc
 - file: ..\src\config\default\interrupts.c
-  hash: c5f5ef9e2ff6f644ec762ab8a2b3d28f39a253270b1bc38ba7ba48f27ba859df
+  hash: 106a8ed941de366407ec5b6424c314fd0fe302d44d1a5c092e9c643bd1076162
 - file: ..\src\config\default\interrupts.h
-  hash: a280af9159d5e7a36036479295e60b14eeb1e55f9a6ea42e9adc39970a19fc74
+  hash: c683e860531cb4efead96e6675f3569c10b720d148d3b50ffb7be48f60038642
 - file: ..\src\config\default\libc_syscalls.c
   hash: c9afc1b1257829415a1a6746ce3744f0a768b339d59fff2ab3ca1fab58b2a916
 - file: ..\src\config\default\osal\osal.h
@@ -88,7 +92,7 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\osal\osal_freertos.h
   hash: f9d8c97ce37bbb7516242ec37c4b0db387090cfed54580af683bc0ce126094e0
 - file: ..\src\config\default\peripheral\clock\plib_clock.c
-  hash: a7211d459ad4b1d5647875e7ebd9a1ac7d664e16e0bca5301bc1b53acf278a2a
+  hash: 0a2b49ff0925dad9bb1b4738c4a98d003e4d5e371e782938536f54648ad9e451
 - file: ..\src\config\default\peripheral\clock\plib_clock.h
   hash: 48855ddfcdc10b43a141321e043ab6ad2eb994b09fdba511f17f1d93911c536c
 - file: ..\src\config\default\peripheral\evsys\plib_evsys.c
@@ -96,7 +100,7 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\peripheral\evsys\plib_evsys.h
   hash: f7d08eb8162f271ce1db384c082586a6624e506aa7f502c64c4ab5a1aadac47d
 - file: ..\src\config\default\peripheral\nvic\plib_nvic.c
-  hash: b782332a71e24c6c5829bee35417211681ffb0b80260a5085ba22e3eb1e538c9
+  hash: 49b5530b137db4c8bf9d44fa0883c90c5f6b86acd1d1e1c87643b984d8f490e3
 - file: ..\src\config\default\peripheral\nvic\plib_nvic.h
   hash: 9936ac782115af41003255283fa2f603f4ff2212d16275b7c80ea8d067a9e208
 - file: ..\src\config\default\peripheral\nvmctrl\plib_nvmctrl.c
@@ -108,9 +112,13 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\peripheral\pm\plib_pm.h
   hash: 027462b9369dc5bb8873f96fc3b5ca69ceaf3bd205be7246e58a093b16ee633c
 - file: ..\src\config\default\peripheral\port\plib_port.c
-  hash: c9aae7779d84e9501720b0018dfc3cf73ae290d8295c97cf3fe2d1fce32f612a
+  hash: 2a34edbf05c79af30fe567911061f5813617f2568c97cc94afe676e6f6effe75
 - file: ..\src\config\default\peripheral\port\plib_port.h
-  hash: 7990d7ed195365d9e51f8d55576f34f955dc7e148fc32281a84a638163cb08fc
+  hash: f8dfbe21c63ad95a773cecb72671ae31e09b22ccedef67e536446d37bdb18a36
+- file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom0_i2c_master.c
+  hash: b203c14222bf463bfe4c81be6ced6441cb47a31cebd010e6414e0110f362f015
+- file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom0_i2c_master.h
+  hash: 4f6e57019bee0003e723687d36ab3ec995dd9c604ff82014b106043ae1e1aaec
 - file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom1_i2c_master.c
   hash: 23f7ffd595100c1085ccd0585b5f2a7f9df5a31cb8a2f50cd36c352e9b182c71
 - file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom1_i2c_master.h
@@ -119,10 +127,14 @@ generatedFileHashHistoryMap:
   hash: bf610658a2301f951cc2b0a4aff5fb23bc9f92a3ccb1bc6a4d69b1c20cf3c16a
 - file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom2_i2c_master.h
   hash: 5c38db7cf8afbf7ea812c743ac5469b709ce601038509cf3298c500011585f91
+- file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom4_i2c_master.c
+  hash: 68d19e8914109f48b0866edd8ea22b44d59cf62c6cc6ce74a48c7476f0f44bb1
+- file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom4_i2c_master.h
+  hash: 0d9da289458dd83bd3e10f360e4032b500f4c49f3af5878a02727d4085fc7c4b
 - file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom_i2c_master_common.h
   hash: f167b04b3c6a0f83fe41b7b6f810cbf0a48b8ca7d5a747b76463dd53d3c1a2a2
 - file: ..\src\config\default\pin_configurations.csv
-  hash: 7e5dde2b05c9e0a180fbf37d86886531abfbd22a16da881ef34fe0cea9cc18a0
+  hash: 8df40398f30d6fbfb2ac6720e03a491ef40206734ff72cc9df44f46c2f1d3380
 - file: ..\src\config\default\startup_xc32.c
   hash: 3aa1360f333b564211c35f641c7327c2111e11aa633bd02ec5a0be9466b1df04
 - file: ..\src\config\default\stdio\xc32_monitor.c

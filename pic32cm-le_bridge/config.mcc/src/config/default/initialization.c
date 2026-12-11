@@ -94,26 +94,26 @@ static DRV_I2C_CLIENT_OBJ drvI2C0ClientObjPool[DRV_I2C_CLIENTS_NUMBER_IDX0];
 static const DRV_I2C_PLIB_INTERFACE drvI2C0PLibAPI = {
 
     /* I2C PLib Transfer Read Add function */
-    .read_t = (DRV_I2C_PLIB_READ)SERCOM1_I2C_Read,
+    .read_t = (DRV_I2C_PLIB_READ)SERCOM0_I2C_Read,
 
     /* I2C PLib Transfer Write Add function */
-    .write_t = (DRV_I2C_PLIB_WRITE)SERCOM1_I2C_Write,
+    .write_t = (DRV_I2C_PLIB_WRITE)SERCOM0_I2C_Write,
 
 
     /* I2C PLib Transfer Write Read Add function */
-    .writeRead = (DRV_I2C_PLIB_WRITE_READ)SERCOM1_I2C_WriteRead,
+    .writeRead = (DRV_I2C_PLIB_WRITE_READ)SERCOM0_I2C_WriteRead,
 
     /*I2C PLib Transfer Abort function */
-    .transferAbort = (DRV_I2C_PLIB_TRANSFER_ABORT)SERCOM1_I2C_TransferAbort,
+    .transferAbort = (DRV_I2C_PLIB_TRANSFER_ABORT)SERCOM0_I2C_TransferAbort,
 
     /* I2C PLib Transfer Status function */
-    .errorGet = (DRV_I2C_PLIB_ERROR_GET)SERCOM1_I2C_ErrorGet,
+    .errorGet = (DRV_I2C_PLIB_ERROR_GET)SERCOM0_I2C_ErrorGet,
 
     /* I2C PLib Transfer Setup function */
-    .transferSetup = (DRV_I2C_PLIB_TRANSFER_SETUP)SERCOM1_I2C_TransferSetup,
+    .transferSetup = (DRV_I2C_PLIB_TRANSFER_SETUP)SERCOM0_I2C_TransferSetup,
 
     /* I2C PLib Callback Register */
-    .callbackRegister = (DRV_I2C_PLIB_CALLBACK_REGISTER)SERCOM1_I2C_CallbackRegister,
+    .callbackRegister = (DRV_I2C_PLIB_CALLBACK_REGISTER)SERCOM0_I2C_CallbackRegister,
 };
 
 
@@ -143,6 +143,55 @@ static DRV_I2C_CLIENT_OBJ drvI2C1ClientObjPool[DRV_I2C_CLIENTS_NUMBER_IDX1];
 static const DRV_I2C_PLIB_INTERFACE drvI2C1PLibAPI = {
 
     /* I2C PLib Transfer Read Add function */
+    .read_t = (DRV_I2C_PLIB_READ)SERCOM1_I2C_Read,
+
+    /* I2C PLib Transfer Write Add function */
+    .write_t = (DRV_I2C_PLIB_WRITE)SERCOM1_I2C_Write,
+
+
+    /* I2C PLib Transfer Write Read Add function */
+    .writeRead = (DRV_I2C_PLIB_WRITE_READ)SERCOM1_I2C_WriteRead,
+
+    /*I2C PLib Transfer Abort function */
+    .transferAbort = (DRV_I2C_PLIB_TRANSFER_ABORT)SERCOM1_I2C_TransferAbort,
+
+    /* I2C PLib Transfer Status function */
+    .errorGet = (DRV_I2C_PLIB_ERROR_GET)SERCOM1_I2C_ErrorGet,
+
+    /* I2C PLib Transfer Setup function */
+    .transferSetup = (DRV_I2C_PLIB_TRANSFER_SETUP)SERCOM1_I2C_TransferSetup,
+
+    /* I2C PLib Callback Register */
+    .callbackRegister = (DRV_I2C_PLIB_CALLBACK_REGISTER)SERCOM1_I2C_CallbackRegister,
+};
+
+
+/* I2C Driver Initialization Data */
+static const DRV_I2C_INIT drvI2C1InitData =
+{
+    /* I2C PLib API */
+    .i2cPlib = &drvI2C1PLibAPI,
+
+    /* I2C Number of clients */
+    .numClients = DRV_I2C_CLIENTS_NUMBER_IDX1,
+
+    /* I2C Client Objects Pool */
+    .clientObjPool = (uintptr_t)&drvI2C1ClientObjPool[0],
+
+    /* I2C Clock Speed */
+    .clockSpeed = DRV_I2C_CLOCK_SPEED_IDX1,
+};
+// </editor-fold>
+
+// <editor-fold defaultstate="collapsed" desc="DRV_I2C Instance 2 Initialization Data">
+
+/* I2C Client Objects Pool */
+static DRV_I2C_CLIENT_OBJ drvI2C2ClientObjPool[DRV_I2C_CLIENTS_NUMBER_IDX2];
+
+/* I2C PLib Interface Initialization */
+static const DRV_I2C_PLIB_INTERFACE drvI2C2PLibAPI = {
+
+    /* I2C PLib Transfer Read Add function */
     .read_t = (DRV_I2C_PLIB_READ)SERCOM2_I2C_Read,
 
     /* I2C PLib Transfer Write Add function */
@@ -167,19 +216,68 @@ static const DRV_I2C_PLIB_INTERFACE drvI2C1PLibAPI = {
 
 
 /* I2C Driver Initialization Data */
-static const DRV_I2C_INIT drvI2C1InitData =
+static const DRV_I2C_INIT drvI2C2InitData =
 {
     /* I2C PLib API */
-    .i2cPlib = &drvI2C1PLibAPI,
+    .i2cPlib = &drvI2C2PLibAPI,
 
     /* I2C Number of clients */
-    .numClients = DRV_I2C_CLIENTS_NUMBER_IDX1,
+    .numClients = DRV_I2C_CLIENTS_NUMBER_IDX2,
 
     /* I2C Client Objects Pool */
-    .clientObjPool = (uintptr_t)&drvI2C1ClientObjPool[0],
+    .clientObjPool = (uintptr_t)&drvI2C2ClientObjPool[0],
 
     /* I2C Clock Speed */
-    .clockSpeed = DRV_I2C_CLOCK_SPEED_IDX1,
+    .clockSpeed = DRV_I2C_CLOCK_SPEED_IDX2,
+};
+// </editor-fold>
+
+// <editor-fold defaultstate="collapsed" desc="DRV_I2C Instance 3 Initialization Data">
+
+/* I2C Client Objects Pool */
+static DRV_I2C_CLIENT_OBJ drvI2C3ClientObjPool[DRV_I2C_CLIENTS_NUMBER_IDX3];
+
+/* I2C PLib Interface Initialization */
+static const DRV_I2C_PLIB_INTERFACE drvI2C3PLibAPI = {
+
+    /* I2C PLib Transfer Read Add function */
+    .read_t = (DRV_I2C_PLIB_READ)SERCOM4_I2C_Read,
+
+    /* I2C PLib Transfer Write Add function */
+    .write_t = (DRV_I2C_PLIB_WRITE)SERCOM4_I2C_Write,
+
+
+    /* I2C PLib Transfer Write Read Add function */
+    .writeRead = (DRV_I2C_PLIB_WRITE_READ)SERCOM4_I2C_WriteRead,
+
+    /*I2C PLib Transfer Abort function */
+    .transferAbort = (DRV_I2C_PLIB_TRANSFER_ABORT)SERCOM4_I2C_TransferAbort,
+
+    /* I2C PLib Transfer Status function */
+    .errorGet = (DRV_I2C_PLIB_ERROR_GET)SERCOM4_I2C_ErrorGet,
+
+    /* I2C PLib Transfer Setup function */
+    .transferSetup = (DRV_I2C_PLIB_TRANSFER_SETUP)SERCOM4_I2C_TransferSetup,
+
+    /* I2C PLib Callback Register */
+    .callbackRegister = (DRV_I2C_PLIB_CALLBACK_REGISTER)SERCOM4_I2C_CallbackRegister,
+};
+
+
+/* I2C Driver Initialization Data */
+static const DRV_I2C_INIT drvI2C3InitData =
+{
+    /* I2C PLib API */
+    .i2cPlib = &drvI2C3PLibAPI,
+
+    /* I2C Number of clients */
+    .numClients = DRV_I2C_CLIENTS_NUMBER_IDX3,
+
+    /* I2C Client Objects Pool */
+    .clientObjPool = (uintptr_t)&drvI2C3ClientObjPool[0],
+
+    /* I2C Clock Speed */
+    .clockSpeed = DRV_I2C_CLOCK_SPEED_IDX3,
 };
 // </editor-fold>
 
@@ -308,13 +406,17 @@ void SYS_Initialize ( void* data )
 
 
 
-    NVMCTRL_Initialize();
-
     SERCOM2_I2C_Initialize();
+
+    NVMCTRL_Initialize();
 
     SERCOM1_I2C_Initialize();
 
     EVSYS_Initialize();
+
+    SERCOM0_I2C_Initialize();
+
+    SERCOM4_I2C_Initialize();
 
 
     /* MISRAC 2023 deviation block start */
@@ -327,6 +429,12 @@ void SYS_Initialize ( void* data )
 
     /* Initialize I2C1 Driver Instance */
     sysObj.drvI2C1 = DRV_I2C_Initialize(DRV_I2C_INDEX_1, (SYS_MODULE_INIT *)&drvI2C1InitData);
+
+    /* Initialize I2C2 Driver Instance */
+    sysObj.drvI2C2 = DRV_I2C_Initialize(DRV_I2C_INDEX_2, (SYS_MODULE_INIT *)&drvI2C2InitData);
+
+    /* Initialize I2C3 Driver Instance */
+    sysObj.drvI2C3 = DRV_I2C_Initialize(DRV_I2C_INDEX_3, (SYS_MODULE_INIT *)&drvI2C3InitData);
 
 
 

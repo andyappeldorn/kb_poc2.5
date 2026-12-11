@@ -1,6 +1,6 @@
 configVersion: 1.0.0
 componentName: FreeRTOS
-coreVersion: 5.9.0
+coreVersion: 5.9.2
 device: PIC32CM2532LE00048
 library: []
 dependency:

@@ -1,6 +1,6 @@
 configVersion: 1.0.0
 componentName: drv_i2c
-coreVersion: 5.9.0
+coreVersion: 5.9.2
 device: PIC32CM2532LE00048
 library: []
 dependency:
@@ -15,7 +15,18 @@ dependency:
 customDataClassName: com.microchip.utils_mh3.utils.persistence.CustomModuleData
 data:
   attachments: {}
-  elementPosition: {}
+  elementPosition:
+    attributes:
+      id: __ROOTVIEW
+    children:
+    - children:
+      - attributes:
+          id: drv_i2c
+          x: '203'
+          y: '126'
+        type: ElementPosition
+      type: ElementPositions
+    type: ComponentGraph
   symbols:
     DRV_I2C_MODE:
       attributes:
