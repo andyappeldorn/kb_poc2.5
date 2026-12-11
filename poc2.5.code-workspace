@@ -1,0 +1,19 @@
+{
+	"folders": [
+		{
+			"path": ".claude"
+		},
+		{
+			"path": "avr-la_cap"
+		},
+		{
+			"path": "avr-la_dv"
+		},
+		{
+			"path": "pic32cm-le_bridge"
+		},
+		{
+			"path": "avr-la_cnano"
+		}
+	]
+}
