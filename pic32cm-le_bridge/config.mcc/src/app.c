@@ -42,6 +42,8 @@
 APP_DATA appData;
 
 static uint8_t CACHE_ALIGN cdcWriteBuffer[APP_CDC_BUFFER_SIZE];
+static uint8_t CACHE_ALIGN cdcReadBuffer[APP_CDC_READ_SIZE];
+static uint8_t CACHE_ALIGN cmdResponseBuffer[APP_CMD_RESPONSE_SIZE];
 
 // *****************************************************************************
 // *****************************************************************************
@@ -100,6 +102,15 @@ static USB_DEVICE_CDC_EVENT_RESPONSE APP_USBDeviceCDCEventHandler
         case USB_DEVICE_CDC_EVENT_WRITE_COMPLETE:
             appDataObject->isWriteComplete = true;
             break;
+
+        case USB_DEVICE_CDC_EVENT_READ_COMPLETE:
+        {
+            USB_DEVICE_CDC_EVENT_DATA_READ_COMPLETE *readEventData =
+                (USB_DEVICE_CDC_EVENT_DATA_READ_COMPLETE *)pData;
+            appDataObject->readLength = readEventData->length;
+            appDataObject->isReadComplete = true;
+            break;
+        }
 
         default:
             break;
@@ -163,6 +174,71 @@ static void APP_USBDeviceEventHandler
 
 // *****************************************************************************
 // *****************************************************************************
+// Section: Command Processing
+// *****************************************************************************
+// *****************************************************************************
+
+static void APP_ProcessCommand(uint8_t *data, size_t length)
+{
+    if (length < 2 || data[0] != APP_CMD_SYNC_BYTE)
+    {
+        return;
+    }
+
+    switch (data[1])
+    {
+        case APP_CMD_QUERY_AVR_STATUS:
+            appData.identityQueryPending = true;
+            break;
+        case APP_CMD_SET_STREAMING:
+            if (length >= 3)
+            {
+                appData.streamingEnabled = (data[2] != 0x00);
+            }
+            break;
+        default:
+            break;
+    }
+}
+
+static uint8_t APP_BuildIdentityResponse(uint8_t *buf)
+{
+    uint8_t checksum = 0;
+
+    buf[0] = APP_CMD_SYNC_BYTE;
+    buf[1] = APP_CMD_QUERY_AVR_STATUS;
+
+    for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
+    {
+        const AVR_TOUCH_DATA *td = AVR_CAP_TOUCH_GetData((AVR_INSTANCE)i);
+        uint8_t offset = 2 + (i * 3);
+        buf[offset]     = (td != NULL && td->identityValid) ? 0x01 : 0x00;
+        buf[offset + 1] = (td != NULL) ? td->deviceId : 0x00;
+        buf[offset + 2] = (td != NULL) ? td->fwVersion : 0x00;
+    }
+
+    for (uint8_t i = 1; i < APP_CMD_RESPONSE_SIZE - 1; i++)
+    {
+        checksum ^= buf[i];
+    }
+    buf[APP_CMD_RESPONSE_SIZE - 1] = checksum;
+
+    return APP_CMD_RESPONSE_SIZE;
+}
+
+static void APP_ScheduleCdcRead(void)
+{
+    if (appData.isConfigured)
+    {
+        appData.readTransferHandle = USB_DEVICE_CDC_TRANSFER_HANDLE_INVALID;
+        USB_DEVICE_CDC_Read(USB_DEVICE_CDC_INDEX_0,
+            &appData.readTransferHandle,
+            cdcReadBuffer, APP_CDC_READ_SIZE);
+    }
+}
+
+// *****************************************************************************
+// *****************************************************************************
 // Section: Application Initialization and State Machine Functions
 // *****************************************************************************
 // *****************************************************************************
@@ -181,6 +257,12 @@ void APP_Initialize(void)
     appData.writeTransferHandle = USB_DEVICE_CDC_TRANSFER_HANDLE_INVALID;
     appData.isWriteComplete = true;
     appData.sofEventHasOccurred = false;
+
+    appData.readTransferHandle = USB_DEVICE_CDC_TRANSFER_HANDLE_INVALID;
+    appData.isReadComplete = false;
+    appData.readLength = 0;
+    appData.identityQueryPending = false;
+    appData.streamingEnabled = true;
 }
 
 void APP_Tasks(void)
@@ -212,11 +294,45 @@ void APP_Tasks(void)
             {
                 appData.state = APP_STATE_WAIT_FOR_CONFIGURATION;
                 appData.writeTransferHandle = USB_DEVICE_CDC_TRANSFER_HANDLE_INVALID;
+                appData.readTransferHandle = USB_DEVICE_CDC_TRANSFER_HANDLE_INVALID;
                 appData.isWriteComplete = true;
+                appData.isReadComplete = false;
+                appData.identityQueryPending = false;
+                appData.streamingEnabled = true;
                 break;
             }
 
-            if(appData.isWriteComplete)
+            if (appData.readTransferHandle == USB_DEVICE_CDC_TRANSFER_HANDLE_INVALID)
+            {
+                APP_ScheduleCdcRead();
+            }
+
+            if (appData.isReadComplete)
+            {
+                appData.isReadComplete = false;
+                APP_ProcessCommand(cdcReadBuffer, appData.readLength);
+                APP_ScheduleCdcRead();
+            }
+
+            if (appData.identityQueryPending && appData.isWriteComplete)
+            {
+                AVR_CAP_TOUCH_ReadAllIdentity();
+
+                uint8_t respLen = APP_BuildIdentityResponse(cmdResponseBuffer);
+
+                appData.isWriteComplete = false;
+                appData.writeTransferHandle = USB_DEVICE_CDC_TRANSFER_HANDLE_INVALID;
+
+                USB_DEVICE_CDC_Write(USB_DEVICE_CDC_INDEX_0,
+                    &appData.writeTransferHandle,
+                    cmdResponseBuffer, (size_t)respLen,
+                    USB_DEVICE_CDC_TRANSFER_FLAGS_DATA_COMPLETE);
+
+                appData.identityQueryPending = false;
+                break;
+            }
+
+            if(appData.isWriteComplete && appData.streamingEnabled)
             {
                 uint8_t pktLen = CAP_STREAM_BuildPacket(cdcWriteBuffer);
 
@@ -227,9 +343,9 @@ void APP_Tasks(void)
                     &appData.writeTransferHandle,
                     cdcWriteBuffer, (size_t)pktLen,
                     USB_DEVICE_CDC_TRANSFER_FLAGS_DATA_COMPLETE);
-
-                vTaskDelay(10U / portTICK_PERIOD_MS);
             }
+
+            vTaskDelay(10U / portTICK_PERIOD_MS);
             break;
 
         case APP_STATE_ERROR:

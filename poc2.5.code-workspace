@@ -7,19 +7,28 @@
 			"path": "avr-la_cap"
 		},
 		{
-			"path": "avr-la_dv"
-		},
-		{
 			"path": "pic32cm-le_bridge"
 		},
 		{
-			"path": "avr-la_cnano"
+			"path": "kb_gui"
 		},
 		{
-			"path": "kb_gui"
+			"path": "docs"
 		}
 	],
 	"settings": {
-		"specstory.cloudSync.enabled": "never"
+		"specstory.cloudSync.enabled": "never",
+		"mplab.clangd.compileCommandsDir": "c:/microchip/mchp_fw/20270101-Dell KB/poc2.5/pic32cm-le_bridge/_build/pic32cmle_bridge/default",
+		"mplab.clangd.arguments": [
+			"--header-insertion=never"
+		],
+		"mplab.clangd.path": "c:\\Program Files\\Microchip\\xc32\\v6.00\\bin\\xc32-clangd.exe",
+		"memory-inspector.debugTypes": [
+			"arm-debugger",
+			"embedded-debug",
+			"gdb",
+			"gdbtarget",
+			"mplab-core-da"
+		]
 	}
 }

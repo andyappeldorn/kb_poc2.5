@@ -34,14 +34,24 @@
 */
 #include "i2c_registers.h"
 #include "mcc_generated_files/system/system.h"
-//#include "mcc_generated_files/touch/touch.h"
+#include "mcc_generated_files/system/pins.h"
 
 extern volatile uint8_t measurement_done_touch;
 
 int main(void)
 {
     SYSTEM_Initialize();
-    I2C_REG_Initialize();
+
+    IO_ADDR1_SetDigitalInput();
+    IO_ADDR1_SetPullUp();
+    IO_ADDR2_SetDigitalInput();
+    IO_ADDR2_SetPullUp();
+    IO_ADDR3_SetDigitalInput();
+    IO_ADDR3_SetPullUp();
+
+    uint8_t addr_offset = (IO_ADDR1_GetValue() == 0) ? 1 : 0;
+
+    I2C_REG_Initialize(addr_offset);
 
     while (1)
     {

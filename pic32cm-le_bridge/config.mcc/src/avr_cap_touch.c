@@ -92,6 +92,9 @@ void AVR_CAP_TOUCH_Initialize(void)
         touchData[i].valid = false;
         touchData[i].readCount = 0;
         touchData[i].errorCount = 0;
+        touchData[i].deviceId = 0;
+        touchData[i].fwVersion = 0;
+        touchData[i].identityValid = false;
 
         for (uint8_t ch = 0; ch < AVR_NUM_CHANNELS; ch++)
         {
@@ -201,6 +204,53 @@ const AVR_TOUCH_DATA* AVR_CAP_TOUCH_GetData(AVR_INSTANCE instance)
         return NULL;
     }
     return &touchData[instance];
+}
+
+AVR_STATUS AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE instance)
+{
+    if (instance >= AVR_NUM_INSTANCES)
+    {
+        return AVR_STATUS_NOT_INITIALIZED;
+    }
+
+    DRV_HANDLE handle = AVR_GetBusHandle(instance);
+    if (handle == DRV_HANDLE_INVALID)
+    {
+        return AVR_STATUS_NOT_INITIALIZED;
+    }
+
+    uint8_t regAddr = AVR_REG_DEVICE_ID;
+    uint8_t rxBuf[2];
+
+    bool success = DRV_I2C_WriteReadTransfer(
+        handle,
+        AVR_GetAddress(instance),
+        &regAddr,
+        1,
+        rxBuf,
+        2
+    );
+
+    if (success)
+    {
+        touchData[instance].deviceId = rxBuf[0];
+        touchData[instance].fwVersion = rxBuf[1];
+        touchData[instance].identityValid = true;
+        return AVR_STATUS_OK;
+    }
+    else
+    {
+        touchData[instance].identityValid = false;
+        return AVR_STATUS_I2C_ERROR;
+    }
+}
+
+void AVR_CAP_TOUCH_ReadAllIdentity(void)
+{
+    for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
+    {
+        AVR_CAP_TOUCH_ReadIdentity((AVR_INSTANCE)i);
+    }
 }
 
 /*============================================================================

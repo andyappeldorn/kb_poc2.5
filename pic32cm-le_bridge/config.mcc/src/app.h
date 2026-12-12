@@ -49,6 +49,12 @@ extern "C" {
 // *****************************************************************************
 
 #define APP_CDC_BUFFER_SIZE 512
+#define APP_CDC_READ_SIZE   64
+
+#define APP_CMD_SYNC_BYTE           0x55
+#define APP_CMD_QUERY_AVR_STATUS    0x01
+#define APP_CMD_SET_STREAMING       0x02
+#define APP_CMD_RESPONSE_SIZE       28  /* SYNC + CMD + 8*(connected+id+ver) + CHECKSUM */
 
 typedef enum
 {
@@ -71,6 +77,13 @@ typedef struct
     bool isWriteComplete;
     bool sofEventHasOccurred;
     uint16_t breakData;
+
+    USB_DEVICE_CDC_TRANSFER_HANDLE readTransferHandle;
+    bool isReadComplete;
+    uint8_t readBuffer[APP_CDC_READ_SIZE];
+    size_t readLength;
+    bool identityQueryPending;
+    bool streamingEnabled;
 
 } APP_DATA;
 

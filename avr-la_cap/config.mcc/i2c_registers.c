@@ -77,7 +77,7 @@ static bool i2c_reg_callback(i2c_client_transfer_event_t event)
  * Initialization
  *============================================================================*/
 
-void I2C_REG_Initialize(void)
+void I2C_REG_Initialize(uint8_t addr_offset)
 {
     IO_INT_SetHigh();
     IO_INT_SetDigitalOutput();
@@ -100,7 +100,7 @@ void I2C_REG_Initialize(void)
 
     TWI0_CallbackRegister(i2c_reg_callback);
 
-    TWI0.SADDR  = (I2C_REG_ADDRESS << 1);
+    TWI0.SADDR  = ((I2C_REG_ADDRESS + addr_offset) << 1);
     TWI0.SCTRLA = TWI_DIEN_bm | TWI_APIEN_bm | TWI_PIEN_bm | TWI_ENABLE_bm;
 }
 

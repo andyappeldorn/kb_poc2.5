@@ -1,7 +1,7 @@
 Pin Number,Pin ID,Custom Name,Function,Mode, Direction,Latch,Pull Up,Pull Down,Drive Strength
 1,PA00,GPIO_STEMMA_INT,GPIO,Digital,In,n/a,No,No,NORMAL
 2,PA01,GPIO_STEMMA_GPIO,GPIO,Digital,In,n/a,No,No,NORMAL
-3,PA02,USB_VBUS_SENSE,GPIO,Digital,In,n/a,No,No,NORMAL
+3,PA02,USB_VBUS_SENSE,GPIO,Digital,In,n/a,Yes,No,NORMAL
 4,PA03,GPIO_CAP_MCU_SYNC,GPIO,Digital,Out,High,,,NORMAL
 7,PB08,GPIO_AVR4_EN,GPIO,Digital,Out,High,,,NORMAL
 8,PB09,GPIO_AVR4_INT,GPIO,Digital,In,n/a,Yes,No,NORMAL

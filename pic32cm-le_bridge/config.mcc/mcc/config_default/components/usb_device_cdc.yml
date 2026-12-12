@@ -22,8 +22,8 @@ data:
     - children:
       - attributes:
           id: usb_device_cdc
-          x: '602'
-          y: '285'
+          x: '610'
+          y: '288'
         type: ElementPosition
       type: ElementPositions
     type: ComponentGraph

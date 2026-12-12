@@ -54,8 +54,10 @@ extern "C" {
 /**
  * @brief Initialize I2C register map driver.
  *        Call AFTER SYSTEM_Initialize().
+ * @param addr_offset  Added to I2C_REG_ADDRESS to form the slave address
+ *                     (e.g. 0 for base, 1 for offset device on same bus).
  */
-void I2C_REG_Initialize(void);
+void I2C_REG_Initialize(uint8_t addr_offset);
 
 /**
  * @brief Refresh register map from touch library and process host writes.

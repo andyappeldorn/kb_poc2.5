@@ -21,6 +21,8 @@ extern "C" {
 #define AVR_DELTA_SIZE_BYTES        (AVR_NUM_CHANNELS * 2)  /* int16_t per channel */
 
 /* AVR register map addresses (read only from bridge perspective) */
+#define AVR_REG_DEVICE_ID           0x00
+#define AVR_REG_FW_VERSION          0x01
 #define AVR_REG_DELTA_BASE          0x10
 #define AVR_REG_SCROLLER_BASE       0xF4
 #define AVR_NUM_SCROLLERS           3
@@ -75,6 +77,9 @@ typedef struct {
     bool     valid;
     uint32_t readCount;
     uint32_t errorCount;
+    uint8_t  deviceId;
+    uint8_t  fwVersion;
+    bool     identityValid;
 } AVR_TOUCH_DATA;
 
 /*============================================================================
@@ -90,6 +95,10 @@ AVR_STATUS AVR_CAP_TOUCH_ReadScrollers(AVR_INSTANCE instance);
 void AVR_CAP_TOUCH_ReadAll(void);
 
 const AVR_TOUCH_DATA* AVR_CAP_TOUCH_GetData(AVR_INSTANCE instance);
+
+AVR_STATUS AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE instance);
+
+void AVR_CAP_TOUCH_ReadAllIdentity(void);
 
 bool AVR_CAP_TOUCH_IntPinLow(AVR_INSTANCE instance);
 

@@ -60,6 +60,13 @@ SCROLLER_SPACE_DELTA, SCROLLER_SPACE_POS = 111, 112
 SCROLLER_1_DELTA, SCROLLER_1_POS = 113, 114
 SCROLLER_2_DELTA, SCROLLER_2_POS = 115, 116
 
+# Command protocol (polled requests to bridge, distinct from stream)
+CMD_SYNC_BYTE = 0x55
+CMD_QUERY_AVR_STATUS = 0x01
+CMD_SET_STREAMING = 0x02
+CMD_RESPONSE_SIZE = 28  # SYNC + CMD + 8*(connected+id+ver) + CHECKSUM
+AVR_COUNT = 8
+
 # Baud rate options
 BAUD_RATES = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600, 1000000]
 DEFAULT_BAUD = 460800
@@ -559,6 +566,10 @@ class SerialManager:
         
         # Latest cap data (108 bytes)
         self.cap_data = [0] * CAP_DATA_SIZE
+
+        # AVR status (polled via command protocol)
+        self.avr_status = [{"connected": False, "device_id": 0, "fw_version": 0} for _ in range(AVR_COUNT)]
+        self.avr_status_valid = False
     
     @staticmethod
     def list_ports():
@@ -613,6 +624,8 @@ class SerialManager:
         
         self.port = None
         self.cap_data = [0] * CAP_DATA_SIZE
+        self.avr_status = [{"connected": False, "device_id": 0, "fw_version": 0} for _ in range(AVR_COUNT)]
+        self.avr_status_valid = False
     
     def is_connected(self):
         """Check if connected."""
@@ -641,75 +654,119 @@ class SerialManager:
         self.rate_history.append((now, self.packets_received))
     
     def _process_buffer(self):
-        """Process received data buffer, extracting valid packets."""
-        while len(self.buffer) >= PACKET_SIZE:
-            # Look for sync byte
-            try:
-                sync_idx = self.buffer.index(SYNC_BYTE)
-            except ValueError:
-                # No sync byte found, clear buffer
+        """Process received data buffer, extracting valid stream and command response packets."""
+        while len(self.buffer) >= 2:
+            # Find the next sync byte (stream 0xAA or command response 0x55)
+            found_idx = -1
+            for i in range(len(self.buffer)):
+                if self.buffer[i] in (SYNC_BYTE, CMD_SYNC_BYTE):
+                    found_idx = i
+                    break
+            if found_idx < 0:
                 self.buffer.clear()
                 return
-            
-            # Discard bytes before sync
-            if sync_idx > 0:
-                del self.buffer[:sync_idx]
-            
-            # Check if we have a complete packet
+            if found_idx > 0:
+                del self.buffer[:found_idx]
+
+            if self.buffer[0] == CMD_SYNC_BYTE:
+                if len(self.buffer) < CMD_RESPONSE_SIZE:
+                    return
+                self._process_cmd_response()
+                continue
+
+            # Stream packet (0xAA)
             if len(self.buffer) < PACKET_SIZE:
                 return
-            
-            # Extract packet
+
             packet = bytes(self.buffer[:PACKET_SIZE])
-            
-            # Verify checksum (XOR of data bytes)
+
             cap_data = packet[CAP_DATA_OFFSET:CAP_DATA_OFFSET + CAP_DATA_SIZE]
             checksum = 0
             for b in cap_data:
                 checksum ^= b
-            
+
             if checksum == packet[-1]:
-                # Valid packet
                 seq = packet[1]
-                
-                # Check for missed packets
+
                 if self.last_seq >= 0:
                     expected = (self.last_seq + 1) & 0xFF
                     if seq != expected:
                         missed = (seq - expected) & 0xFF
                         self.packets_errors += missed
-                
+
                 self.last_seq = seq
                 self.packets_received += 1
-                
-                # Update cap data
+
                 with self.lock:
                     self.cap_data = list(cap_data)
-                
-                # Update rate
+
                 now = time.time()
                 self.rate_history.append((now, self.packets_received))
-                
-                # Calculate rate from history
+
                 if len(self.rate_history) >= 2:
                     oldest = self.rate_history[0]
                     newest = self.rate_history[-1]
                     dt = newest[0] - oldest[0]
                     if dt > 0:
                         self.packet_rate = (newest[1] - oldest[1]) / dt
-                
-                # Remove processed packet
+
                 del self.buffer[:PACKET_SIZE]
             else:
-                # Invalid checksum, skip sync byte and try again
                 self.packets_errors += 1
                 del self.buffer[0]
+
+    def _process_cmd_response(self):
+        """Parse a command response packet (0x55 sync) from the buffer."""
+        packet = bytes(self.buffer[:CMD_RESPONSE_SIZE])
+
+        checksum = 0
+        for b in packet[1:CMD_RESPONSE_SIZE - 1]:
+            checksum ^= b
+
+        if checksum != packet[-1]:
+            del self.buffer[0]
+            return
+
+        cmd = packet[1]
+        if cmd == CMD_QUERY_AVR_STATUS:
+            with self.lock:
+                for i in range(AVR_COUNT):
+                    offset = 2 + (i * 3)
+                    self.avr_status[i] = {
+                        "connected": packet[offset] == 0x01,
+                        "device_id": packet[offset + 1],
+                        "fw_version": packet[offset + 2],
+                    }
+                self.avr_status_valid = True
+
+        del self.buffer[:CMD_RESPONSE_SIZE]
     
+    def send_avr_status_query(self):
+        """Send a command to the bridge requesting AVR connection status."""
+        if self.serial_conn and self.serial_conn.is_open:
+            try:
+                self.serial_conn.write(bytes([CMD_SYNC_BYTE, CMD_QUERY_AVR_STATUS]))
+            except serial.SerialException:
+                pass
+
+    def send_streaming_command(self, enable):
+        """Send a command to enable or disable cap touch data streaming."""
+        if self.serial_conn and self.serial_conn.is_open:
+            try:
+                self.serial_conn.write(bytes([CMD_SYNC_BYTE, CMD_SET_STREAMING, 0x01 if enable else 0x00]))
+            except serial.SerialException:
+                pass
+
+    def get_avr_status(self):
+        """Get the latest AVR status data (thread-safe)."""
+        with self.lock:
+            return [s.copy() for s in self.avr_status], self.avr_status_valid
+
     def get_cap_data(self):
         """Get the latest capacitive data (thread-safe)."""
         with self.lock:
             return self.cap_data.copy()
-    
+
     def get_key_value(self, hid_code):
         """Get the capacitive value for a specific key by HID code."""
         pos = hid_to_position(hid_code)
@@ -1674,6 +1731,31 @@ def update_frame():
             dpg.configure_item("connection_status_u2", color=(255, 100, 100))
             dpg.configure_item("connect_btn_u2", label="Connect")
 
+    # Update AVR status display (data populated by manual poll button)
+    if serial_manager_bridge.is_connected():
+        avr_list, avr_valid = serial_manager_bridge.get_avr_status()
+        for i in range(AVR_COUNT):
+            tag = f"avr_status_{i}"
+            if not dpg.does_item_exist(tag):
+                continue
+            if not avr_valid:
+                dpg.set_value(tag, f"AVR{i+1}: --")
+                dpg.configure_item(tag, color=(128, 128, 128))
+            elif avr_list[i]["connected"]:
+                did = avr_list[i]["device_id"]
+                fwv = avr_list[i]["fw_version"]
+                dpg.set_value(tag, f"AVR{i+1}: 0x{did:02X} v{fwv >> 4}.{fwv & 0x0F}")
+                dpg.configure_item(tag, color=(100, 255, 100))
+            else:
+                dpg.set_value(tag, f"AVR{i+1}: N/C")
+                dpg.configure_item(tag, color=(255, 100, 100))
+    else:
+        for i in range(AVR_COUNT):
+            tag = f"avr_status_{i}"
+            if dpg.does_item_exist(tag):
+                dpg.set_value(tag, f"AVR{i+1}: --")
+                dpg.configure_item(tag, color=(128, 128, 128))
+
 
 # Global storage for port mapping (DearPyGui value registry doesn't handle lists well)
 _port_mapping = []
@@ -1712,11 +1794,14 @@ def _set_u1_u2_controls_enabled(enabled):
 
 def on_connect_click_bridge(sender, app_data):
     """Handle connect/disconnect for the PIC32CMLE bridge port."""
-    global bridge_active, _port_mapping
+    global bridge_active, streaming_enabled, _port_mapping
 
     if serial_manager_bridge.is_connected():
         serial_manager_bridge.disconnect()
         bridge_active = False
+        streaming_enabled = True
+        if dpg.does_item_exist("stream_toggle_btn"):
+            dpg.configure_item("stream_toggle_btn", label="Stop Stream")
         _set_u1_u2_controls_enabled(True)
     else:
         port_desc = dpg.get_value("port_combo_bridge")
@@ -1804,6 +1889,26 @@ def on_connect_click_u2(sender, app_data):
         success, msg = serial_manager_u2.connect(port, baud)
         if not success:
             dpg.set_value("connection_status_u2", f"U2: Error: {msg}")
+
+
+streaming_enabled = True
+
+
+def on_poll_avr_click(sender, app_data):
+    """Send a one-shot AVR status query to the bridge."""
+    if serial_manager_bridge.is_connected():
+        serial_manager_bridge.send_avr_status_query()
+
+
+def on_stream_toggle_click(sender, app_data):
+    """Toggle cap touch data streaming on the bridge."""
+    global streaming_enabled
+    if serial_manager_bridge.is_connected():
+        streaming_enabled = not streaming_enabled
+        serial_manager_bridge.send_streaming_command(streaming_enabled)
+        label = "Stop Stream" if streaming_enabled else "Start Stream"
+        if dpg.does_item_exist("stream_toggle_btn"):
+            dpg.configure_item("stream_toggle_btn", label=label)
 
 
 def on_viz_mode_change(sender, app_data):
@@ -1958,11 +2063,26 @@ def create_ui():
             dpg.add_text("U2: Disconnected", tag="connection_status_u2", color=(255, 100, 100))
         
         dpg.add_spacer(height=3)
-        
-        # Refresh button for ports
+
+        # Control buttons row
         with dpg.group(horizontal=True):
             dpg.add_button(label="Refresh Ports", callback=lambda: refresh_ports(), width=120)
-        
+            dpg.add_spacer(width=10)
+            dpg.add_button(label="Poll AVR Status", tag="poll_avr_btn", callback=on_poll_avr_click, width=120)
+            dpg.add_spacer(width=10)
+            dpg.add_button(label="Stop Stream", tag="stream_toggle_btn", callback=on_stream_toggle_click, width=120)
+
+        dpg.add_spacer(height=3)
+
+        # AVR Client Status row
+        with dpg.group(horizontal=True):
+            dpg.add_text("AVR Clients:", color=(200, 200, 200))
+            dpg.add_spacer(width=5)
+            for i in range(AVR_COUNT):
+                dpg.add_text(f"AVR{i+1}: --", tag=f"avr_status_{i}", color=(128, 128, 128))
+                if i < AVR_COUNT - 1:
+                    dpg.add_spacer(width=8)
+
         dpg.add_spacer(height=5)
         dpg.add_separator()
         dpg.add_spacer(height=5)

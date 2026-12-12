@@ -335,7 +335,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x3cccf8'
+            value: '0x3cccfc'
           type: Dynamic
         type: Values
       type: String
@@ -4290,7 +4290,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x2'
+            value: '0x6'
           type: Dynamic
         type: Values
       type: String
@@ -4369,7 +4369,7 @@ data:
       children:
       - children:
         - attributes:
-            value: ''
+            value: 'True'
           type: User
         type: Values
       type: String
@@ -5932,6 +5932,17 @@ data:
       - children:
         - attributes:
             value: GPIO_AVR8_INT
+          type: User
+        type: Values
+      type: String
+    PIN_3_LAT:
+      attributes:
+        id: PIN_3_LAT
+        label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
           type: User
         type: Values
       type: String

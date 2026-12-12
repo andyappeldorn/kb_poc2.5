@@ -38,7 +38,7 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\configuration.h
   hash: 02d895255a59de08771d01304ae7a42c502674ce7afa7d48616d68b9629540d0
 - file: ..\src\config\default\definitions.h
-  hash: 34d3b50c973b8c1c4a1485880544f19bc4fd38317ce45526fb420cb734a419b2
+  hash: 56ffd10c05e1d9652a2cfa6b2751635e22b0a263a11d3056d7140916862c14c8
 - file: ..\src\config\default\device.h
   hash: 3a1677e1e098605688f4f8c22629b75053467050ce2eff14a4720a5ca3293957
 - file: ..\src\config\default\device_cache.h
@@ -76,7 +76,7 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\freertos_hooks.c
   hash: c97b8f92ad60ff513a27ac7a27b3c6824b75005eb8f7b85fe5ae18deaf568c4e
 - file: ..\src\config\default\initialization.c
-  hash: c1d962c79de42836809e8704ba8e903c39287e108b8abf842d89a9f8e3fb18bc
+  hash: 6d30a66eb5c31bc6e9a79341e9db01b6bc0d9baed6cbd518873848fb49ce42e6
 - file: ..\src\config\default\interrupts.c
   hash: 106a8ed941de366407ec5b6424c314fd0fe302d44d1a5c092e9c643bd1076162
 - file: ..\src\config\default\interrupts.h
@@ -112,7 +112,7 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\peripheral\pm\plib_pm.h
   hash: 027462b9369dc5bb8873f96fc3b5ca69ceaf3bd205be7246e58a093b16ee633c
 - file: ..\src\config\default\peripheral\port\plib_port.c
-  hash: 2a34edbf05c79af30fe567911061f5813617f2568c97cc94afe676e6f6effe75
+  hash: 00ffa1940a1f3282d3b537a7cc599c1d64209bb7e58323cec63ea51fbc4befb7
 - file: ..\src\config\default\peripheral\port\plib_port.h
   hash: f8dfbe21c63ad95a773cecb72671ae31e09b22ccedef67e536446d37bdb18a36
 - file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom0_i2c_master.c
@@ -134,7 +134,7 @@ generatedFileHashHistoryMap:
 - file: ..\src\config\default\peripheral\sercom\i2c_master\plib_sercom_i2c_master_common.h
   hash: f167b04b3c6a0f83fe41b7b6f810cbf0a48b8ca7d5a747b76463dd53d3c1a2a2
 - file: ..\src\config\default\pin_configurations.csv
-  hash: 8df40398f30d6fbfb2ac6720e03a491ef40206734ff72cc9df44f46c2f1d3380
+  hash: a21bbe1bb372c8cc969ec99342b9679f4bf72740821457c4531adf785bfcac59
 - file: ..\src\config\default\startup_xc32.c
   hash: 3aa1360f333b564211c35f641c7327c2111e11aa633bd02ec5a0be9466b1df04
 - file: ..\src\config\default\stdio\xc32_monitor.c
