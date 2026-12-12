@@ -212,7 +212,8 @@ static uint8_t APP_BuildIdentityResponse(uint8_t *buf)
     {
         const AVR_TOUCH_DATA *td = AVR_CAP_TOUCH_GetData((AVR_INSTANCE)i);
         uint8_t offset = 2 + (i * 3);
-        buf[offset]     = (td != NULL && td->identityValid) ? 0x01 : 0x00;
+        bool connected = (td != NULL) && (td->identityValid || td->valid);
+        buf[offset]     = connected ? 0x01 : 0x00;
         buf[offset + 1] = (td != NULL) ? td->deviceId : 0x00;
         buf[offset + 2] = (td != NULL) ? td->fwVersion : 0x00;
     }
@@ -262,6 +263,7 @@ void APP_Initialize(void)
     appData.isReadComplete = false;
     appData.readLength = 0;
     appData.identityQueryPending = false;
+    appData.identityReadInProgress = false;
     appData.streamingEnabled = true;
 }
 
@@ -298,6 +300,7 @@ void APP_Tasks(void)
                 appData.isWriteComplete = true;
                 appData.isReadComplete = false;
                 appData.identityQueryPending = false;
+                appData.identityReadInProgress = false;
                 appData.streamingEnabled = true;
                 break;
             }
@@ -314,10 +317,17 @@ void APP_Tasks(void)
                 APP_ScheduleCdcRead();
             }
 
-            if (appData.identityQueryPending && appData.isWriteComplete)
+            if (appData.identityQueryPending && !appData.identityReadInProgress)
             {
-                AVR_CAP_TOUCH_ReadAllIdentity();
+                AVR_CAP_TOUCH_RequestIdentityRead();
+                appData.identityReadInProgress = true;
+                appData.identityQueryPending = false;
+            }
 
+            if (appData.identityReadInProgress
+                && AVR_CAP_TOUCH_IsIdentityReadDone()
+                && appData.isWriteComplete)
+            {
                 uint8_t respLen = APP_BuildIdentityResponse(cmdResponseBuffer);
 
                 appData.isWriteComplete = false;
@@ -328,7 +338,7 @@ void APP_Tasks(void)
                     cmdResponseBuffer, (size_t)respLen,
                     USB_DEVICE_CDC_TRANSFER_FLAGS_DATA_COMPLETE);
 
-                appData.identityQueryPending = false;
+                appData.identityReadInProgress = false;
                 break;
             }
 

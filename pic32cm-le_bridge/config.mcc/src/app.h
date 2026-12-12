@@ -83,6 +83,7 @@ typedef struct
     uint8_t readBuffer[APP_CDC_READ_SIZE];
     size_t readLength;
     bool identityQueryPending;
+    bool identityReadInProgress;
     bool streamingEnabled;
 
 } APP_DATA;

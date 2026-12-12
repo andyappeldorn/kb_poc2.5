@@ -39,6 +39,8 @@ static DRV_HANDLE i2cHandle[DRV_I2C_INSTANCES_NUMBER];
 static AVR_TOUCH_DATA touchData[AVR_NUM_INSTANCES];
 
 static TaskHandle_t avrTaskHandle = NULL;
+static volatile bool identityReadRequested = false;
+static volatile bool identityReadDone = false;
 
 /*============================================================================
  * Private helpers
@@ -137,6 +139,12 @@ AVR_STATUS AVR_CAP_TOUCH_ReadDeltas(AVR_INSTANCE instance)
         }
         touchData[instance].valid = true;
         touchData[instance].readCount++;
+
+        if (!touchData[instance].identityValid)
+        {
+            AVR_CAP_TOUCH_ReadIdentity(instance);
+        }
+
         return AVR_STATUS_OK;
     }
     else
@@ -220,7 +228,7 @@ AVR_STATUS AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE instance)
     }
 
     uint8_t regAddr = AVR_REG_DEVICE_ID;
-    uint8_t rxBuf[2];
+    uint8_t rxBuf[4];
 
     bool success = DRV_I2C_WriteReadTransfer(
         handle,
@@ -228,7 +236,7 @@ AVR_STATUS AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE instance)
         &regAddr,
         1,
         rxBuf,
-        2
+        4
     );
 
     if (success)
@@ -247,9 +255,27 @@ AVR_STATUS AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE instance)
 
 void AVR_CAP_TOUCH_ReadAllIdentity(void)
 {
-    for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
+    AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE_AVR1);
+}
+
+void AVR_CAP_TOUCH_RequestIdentityRead(void)
+{
+    identityReadDone = false;
+    identityReadRequested = true;
+}
+
+bool AVR_CAP_TOUCH_IsIdentityReadDone(void)
+{
+    return identityReadDone;
+}
+
+void AVR_CAP_TOUCH_ServiceIdentityRead(void)
+{
+    if (identityReadRequested)
     {
-        AVR_CAP_TOUCH_ReadIdentity((AVR_INSTANCE)i);
+        AVR_CAP_TOUCH_ReadAllIdentity();
+        identityReadRequested = false;
+        identityReadDone = true;
     }
 }
 

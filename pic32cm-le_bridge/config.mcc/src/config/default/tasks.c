@@ -82,8 +82,31 @@ static void F_DRV_USBFSV1_Tasks(  void *pvParameters  )
 }
 
 
+static void F_I2C_EnablePullUps(void)
+{
+    /* Enable internal pull-ups on all I2C SDA/SCL pins (no external pull-ups on board) */
+    /* SERCOM2: PA08 (SDA), PA09 (SCL) — AVR1, AVR2 */
+    PORT_REGS->GROUP[0].PORT_PINCFG[8] |= PORT_PINCFG_PULLEN_Msk;
+    PORT_REGS->GROUP[0].PORT_PINCFG[9] |= PORT_PINCFG_PULLEN_Msk;
+    /* SERCOM4: PA12 (SDA), PA13 (SCL) — AVR3, AVR4 */
+    PORT_REGS->GROUP[0].PORT_PINCFG[12] |= PORT_PINCFG_PULLEN_Msk;
+    PORT_REGS->GROUP[0].PORT_PINCFG[13] |= PORT_PINCFG_PULLEN_Msk;
+    /* SERCOM1: PA16 (SDA), PA17 (SCL) — AVR5, AVR6 */
+    PORT_REGS->GROUP[0].PORT_PINCFG[16] |= PORT_PINCFG_PULLEN_Msk;
+    PORT_REGS->GROUP[0].PORT_PINCFG[17] |= PORT_PINCFG_PULLEN_Msk;
+    /* SERCOM0: PA22 (SDA), PA23 (SCL) — AVR7, AVR8 */
+    PORT_REGS->GROUP[0].PORT_PINCFG[22] |= PORT_PINCFG_PULLEN_Msk;
+    PORT_REGS->GROUP[0].PORT_PINCFG[23] |= PORT_PINCFG_PULLEN_Msk;
+    /* Set OUT bits high to select pull-UP (not pull-down) */
+    PORT_REGS->GROUP[0].PORT_OUTSET = (1U << 8) | (1U << 9)
+                                    | (1U << 12) | (1U << 13)
+                                    | (1U << 16) | (1U << 17)
+                                    | (1U << 22) | (1U << 23);
+}
+
 static void F_AVR_CAP_TOUCH_Tasks(void *pvParameters)
 {
+    F_I2C_EnablePullUps();
     AVR_CAP_TOUCH_Initialize();
     AVR_CAP_TOUCH_SetTaskHandle(xTaskGetCurrentTaskHandle());
     AVR_CAP_TOUCH_EIC_Initialize();
@@ -101,6 +124,10 @@ static void F_AVR_CAP_TOUCH_Tasks(void *pvParameters)
                 AVR_CAP_TOUCH_ReadDeltas((AVR_INSTANCE)i);
             }
         }
+
+        /* Service identity read requests from the APP task.
+         * I2C handles are task-bound, so reads must happen here. */
+        AVR_CAP_TOUCH_ServiceIdentityRead();
     }
 }
 

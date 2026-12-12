@@ -100,6 +100,12 @@ AVR_STATUS AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE instance);
 
 void AVR_CAP_TOUCH_ReadAllIdentity(void);
 
+void AVR_CAP_TOUCH_RequestIdentityRead(void);
+
+bool AVR_CAP_TOUCH_IsIdentityReadDone(void);
+
+void AVR_CAP_TOUCH_ServiceIdentityRead(void);
+
 bool AVR_CAP_TOUCH_IntPinLow(AVR_INSTANCE instance);
 
 void AVR_CAP_TOUCH_SetTaskHandle(void *handle);

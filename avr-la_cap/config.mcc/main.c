@@ -42,6 +42,10 @@ int main(void)
 {
     SYSTEM_Initialize();
 
+    /* Enable pull-ups on TWI0 I2C pins (PC2=SDA, PC3=SCL) — no external pull-ups on board */
+    IO_PC2_SetPullUp();
+    IO_PC3_SetPullUp();
+
     IO_ADDR1_SetDigitalInput();
     IO_ADDR1_SetPullUp();
     IO_ADDR2_SetDigitalInput();

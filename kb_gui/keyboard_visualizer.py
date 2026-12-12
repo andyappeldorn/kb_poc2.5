@@ -12,7 +12,15 @@ import time
 import os
 import sys
 import csv
+import logging
 from collections import deque
+
+_dbg_log_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "debug.log")
+_dbg = logging.getLogger("kbviz")
+_dbg.setLevel(logging.DEBUG)
+_dbg_fh = logging.FileHandler(_dbg_log_path, mode="w")
+_dbg_fh.setFormatter(logging.Formatter("%(asctime)s %(message)s", datefmt="%H:%M:%S"))
+_dbg.addHandler(_dbg_fh)
 
 # Screen brightness control (Windows)
 try:
@@ -275,7 +283,7 @@ class SystemVolumeController:
             self._volume_interface = cast(interface, POINTER(IAudioEndpointVolume))
             return True
         except Exception as e:
-            print(f"Volume control init: {e}")
+            _dbg.debug(f"Volume control init: {e}")
             return False
 
     def is_available(self) -> bool:
@@ -377,12 +385,12 @@ class KeyboardForwarder:
 # Global keyboard forwarder instance
 key_forwarder = KeyboardForwarder()
 
-# Global screen brightness controller instance
-brightness_controller = ScreenBrightnessController() if WMI_AVAILABLE else None
+# Global screen brightness controller instance (disabled for now)
+brightness_controller = None  # ScreenBrightnessController() if WMI_AVAILABLE else None
 _current_brightness_level = None
 
-# Global system volume controller instance
-volume_controller = SystemVolumeController() if PYCAW_AVAILABLE else None
+# Global system volume controller instance (disabled for now)
+volume_controller = None  # SystemVolumeController() if PYCAW_AVAILABLE else None
 _current_volume_level = None
 
 # =============================================================================
@@ -669,8 +677,10 @@ class SerialManager:
                 del self.buffer[:found_idx]
 
             if self.buffer[0] == CMD_SYNC_BYTE:
+                _dbg.debug(f"RX: found 0x55 at buf[0], buf len={len(self.buffer)}, need {CMD_RESPONSE_SIZE}")
                 if len(self.buffer) < CMD_RESPONSE_SIZE:
                     return
+                _dbg.debug(f"RX: raw resp [{' '.join(f'{b:02X}' for b in self.buffer[:CMD_RESPONSE_SIZE])}]")
                 self._process_cmd_response()
                 continue
 
@@ -724,11 +734,14 @@ class SerialManager:
             checksum ^= b
 
         if checksum != packet[-1]:
+            _dbg.debug(f"RX: checksum FAIL calc=0x{checksum:02X} got=0x{packet[-1]:02X}")
             del self.buffer[0]
             return
 
         cmd = packet[1]
+        _dbg.debug(f"RX: checksum OK, cmd=0x{cmd:02X}")
         if cmd == CMD_QUERY_AVR_STATUS:
+            self._avr_query_sent_time = 0
             with self.lock:
                 for i in range(AVR_COUNT):
                     offset = 2 + (i * 3)
@@ -737,6 +750,7 @@ class SerialManager:
                         "device_id": packet[offset + 1],
                         "fw_version": packet[offset + 2],
                     }
+                    _dbg.debug(f"  AVR{i+1}: conn={packet[offset]:02X} id={packet[offset+1]:02X} ver={packet[offset+2]:02X}")
                 self.avr_status_valid = True
 
         del self.buffer[:CMD_RESPONSE_SIZE]
@@ -746,14 +760,25 @@ class SerialManager:
         if self.serial_conn and self.serial_conn.is_open:
             try:
                 self.serial_conn.write(bytes([CMD_SYNC_BYTE, CMD_QUERY_AVR_STATUS]))
-            except serial.SerialException:
-                pass
+                self._avr_query_sent_time = time.time()
+                _dbg.debug("TX cmd: [0x55, 0x01] AVR status query sent")
+            except serial.SerialException as e:
+                _dbg.debug(f"TX cmd FAILED: {e}")
+
+    def check_avr_query_timeout(self):
+        """Log if AVR status response hasn't arrived within 1 second."""
+        t = getattr(self, '_avr_query_sent_time', 0)
+        if t > 0 and time.time() - t > 1.0:
+            _dbg.debug("RX TIMEOUT: no AVR status response within 1s")
+            self._avr_query_sent_time = 0
 
     def send_streaming_command(self, enable):
         """Send a command to enable or disable cap touch data streaming."""
         if self.serial_conn and self.serial_conn.is_open:
             try:
-                self.serial_conn.write(bytes([CMD_SYNC_BYTE, CMD_SET_STREAMING, 0x01 if enable else 0x00]))
+                val = 0x01 if enable else 0x00
+                self.serial_conn.write(bytes([CMD_SYNC_BYTE, CMD_SET_STREAMING, val]))
+                _dbg.debug(f"TX cmd: [0x55, 0x02, 0x{val:02X}] streaming={'on' if enable else 'off'}")
             except serial.SerialException:
                 pass
 
