@@ -1,0 +1,26 @@
+device AVR32LA28
+set communication.interface updi
+set poweroptions.powerenable false
+hwtool PICkit5
+program "out/avr-la_cap/default.elf"
+run
+sleep 2000
+halt
+echo /* === AVR-LA TWI0 Registers === */
+echo /* SCTRLA (expect 0xE1) */
+x /rb 0x0909
+echo /* SSTATUS */
+x /rb 0x090B
+echo /* SADDR (expect 0xA0 or 0xA2) */
+x /rb 0x090C
+echo /* SDATA */
+x /rb 0x090D
+echo /* === PORTMUX.TWIROUTEA (expect 0x03) === */
+x /rb 0x05E2
+echo /* === PORTA IN (PA0=SDA, PA1=SCL, expect bits 0-1 high) === */
+x /rb 0x0408
+echo /* === Touch measurement flag === */
+print measurement_done_touch
+echo /* === Done === */
+continue
+quit
