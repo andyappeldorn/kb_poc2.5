@@ -1,85 +1,92 @@
-# POC2.5 PROJECT SPECIFICATIONS
-## Purpose:
-The POC2.5 keyboard project is a design creating an advanced keyboard using capacitive sensing sensors for key interation.
-Features include: press activation and hover detection.
+# POC2.5 Capacitive Keyboard Project
 
-## Overview:
-- Development hardware is called POC2.5 (Proof of Concept v2.5).
-- Hardware consists of
-  - 8x AVR-LA family microcontrollers that are connected to self capacitance sensors on the keyboard PCB in the arrangement of an 87 key keyboard.
-    - UART connection to PC for data visualizer operation
-    - I2C client connection to PIC32CM-LE for normal operation
-  - 1x PIC32CM-LE family microcontroller that functions as a smart bridge to the PC.
-    - I2C host connection to AVR-LA devices
-    - USB-CDC virtual comm port connection to PC
-- PC GUI to receive data from hardware system to demonstrate hardware as a keyboard.
-  - USB CDC stream
-  - Also performs visualization and tuning functions
+## Purpose
 
-# Hardware Component Details
-## avr-la_dv:
-Connects to Data Visualizer bidirectional touch utility to display capacitive sensing data. This project is for capacitive test and verification.
-- MCU part number: AVR32LA32
-- Language: embedded C
-- Libraries: Provided by VS Code / MCC, generated and included in base project.
-- Capacitive touch sensor inputs measured by Microchip MCC touch library
-- BAUD: 115200
+Advanced keyboard using capacitive sensing sensors for key interaction with press activation and hover detection.
 
-## avr-la_cap:
-Measure capacitive sensors and send to PIC32CM I2C bridge.
-- MCU part number: AVR32LA32
-- Language: embedded C
-- Libraries: Provided by Microchip MCC, generated and included in base project.
-- Capacitive touch sensor inputs measured by PTC peripheral using Microchip MCC touch library
-- I2C client connection to PIC32CM host
-  - Pull-up/pull-down strapping resistor array to set I2C address offset for the device.
-- All AVR-LA MCUs run the same firmware; strapping resistors determine which I2C address each MCU responds to.
-  - The PIC32CM host has 4 I2C ports, each connected to 2 AVR-LA clients (8 total).
+## Hardware Overview
 
-## pic32cm-le_bridge:
-Read I2C connected capacitive sensor measurement MCUs and send data to PC GUI for visualization
-- MCU part number: PIC32CM2532LE00048
-- Language: embedded C
-- Libraries: Provided by Microchip MCC, generated and included in base project.
-- 4 - I2C host ports, 2 AVR-LA clients per port
-- Read client sensor data
-- Map sensor data into keyboard array
-- Transport data to kb_gui for visualization
-  - USB CDC virtual comm port to PC. Baud rate is dynamic, configured by CDC port instantiation. Maximum baud rate is unknown at this time.
+Development hardware: POC2.5 (Proof of Concept v2.5)
 
-# GUI Operation:
-Graphical representation of an 87 key keyboard.
-- Serial COM port interface to hardware
-  - Option 1 - single connection to PIC32CM bridge
-    - PIC32CM will mesh serial interfaces to follow key map specification
-  - Option 2 - multiple connections each AVR-LA sensing MCUs
-    - GUI will mesh serial interfaces to follow key map specification
-- Each key displays the touch status of the key:
-  - unpressed, hovered, and touched; depending on the capacitive sensor delta value.
-- Indication is provided by graphically by changing key color.
-  - Idle = no color change, Hover = highlight border blue, Touched = highlight border red.
-- Sensor thresholds and hysteresis values are adjustable using the GUI.
-  - Clicking each key brings up a tuning visualization form which contains a method to auto tune each sensor's thresholds for hover and touch.
-- Option to send keystrokes to PC to emulate keyboard operation
+| Component | Part | Qty | Role |
+|-----------|------|-----|------|
+| AVR-LA | AVR32LA32 (28-pin) | 8 | Capacitive touch sensor acquisition |
+| PIC32CM-LE | PIC32CM2532LE00048 | 1 | I2C bridge to USB CDC |
+| PC GUI | Python / Dear PyGui | 1 | Visualization, tuning, keyboard emulation |
 
-## GUI Improvements
-- Add graph of sensor history in key tuning window
-- Remove multi serial function
+### System Topology
 
-## Hover and press methodology:
-- The keys use self cap capacitive sensing technology which provides the ability to detect the user's finger presence as well as when a key is pressed activated.
-- Sensor delta is calculated using signal - reference = delta.
-- When a user hovers on the key without activation, the capacitive delta value rises to a specific level which is detected by a hover threshold.
-- When a user presses/activates the key, the capacitive signal value rises greater than the hover threshold value to exceed a pressed threshold.
-- To enact release of either state, a hysteresis value is used with the corresponding threshold.
-- Initial sensor state is idle, followed by hover, then pressed.  It is possible to transition to any state based on delta value.
+```
+[8x AVR-LA] --I2C--> [PIC32CM-LE Bridge] --USB CDC--> [KB GUI on PC]
+```
 
-## Features - IGNORE/TBD:
-- Palm sensors (left, center, right) - TBD, may be handled by host software
-- Scrollers (space bar, scroller 1, scroller 2) - TBD, may be handled by host software
-- Brightness/volume control via scrollers - TBD, may be handled by host software
-- Gesture detection (hover swiping across keys) - TBD
+- 4 I2C buses, 2 AVR-LA clients per bus (8 total, 85 keys)
+- AVR-LA address set by ADDR1 strapping pin (0x50 or 0x51)
+- USB CDC streams 120-byte packets with 8-bit scaled delta values
+- Command protocol (0x55 sync) for AVR status polling and stream control
 
-## Communication Stream:
-- Non 0 values will be sent for keys the MCU supports.  Non supported keys will be sent as 0s.
-- Refer to protocol.md for the serial protocol.
+## Sub-Projects
+
+| Project | Directory | Description |
+|---------|-----------|-------------|
+| [avr-la_cap](avr-la_cap/) | `avr-la_cap/` | Touch sensor firmware for all 8 AVR-LA MCUs |
+| [pic32cm-le_bridge](pic32cm-le_bridge/) | `pic32cm-le_bridge/` | I2C-to-USB bridge firmware |
+| [kb_gui](kb_gui/) | `kb_gui/` | PC visualization and tuning tool |
+| avr-la_dv | `avr-la_dv/` | Data Visualizer project (cap test/verification) |
+| avr-la_cnano | `avr-la_cnano/` | Curiosity Nano evaluation project |
+
+## Documentation
+
+| File | Description |
+|------|-------------|
+| [docs/PIC32CM-LE_Pin_Map.md](docs/PIC32CM-LE_Pin_Map.md) | PIC32CM pin assignments from schematic |
+| [docs/AVR-LA_Pin_Map.md](docs/AVR-LA_Pin_Map.md) | AVR-LA pin assignments from schematic |
+| [docs/poc2p5_main_board_sch.png](docs/poc2p5_main_board_sch.png) | Full board schematic |
+
+## Hover and Press Methodology
+
+Self-capacitance sensing detects both finger proximity (hover) and key activation (press).
+
+- **Delta** = signal - reference
+- **Idle** → delta below hover threshold
+- **Hover** → delta exceeds hover threshold (finger near key)
+- **Pressed** → delta exceeds press threshold (key activated)
+- **Hysteresis** applied to each threshold to prevent state jitter
+- State transitions can go directly between any state based on delta value
+
+## Communication
+
+### Data Stream (0xAA sync)
+
+120-byte packets: SYNC + SEQ + 117 data bytes + CHECKSUM. Keys mapped to HID Usage ID byte positions. Streamed continuously at ~100 pkt/s when enabled.
+
+### Command Protocol (0x55 sync)
+
+Polled requests from GUI to bridge:
+- **AVR Status Query** `[0x55, 0x01]` — returns device ID and firmware version for all 8 AVRs
+- **Stream Control** `[0x55, 0x02, 0x01/0x00]` — enable/disable data streaming
+
+See individual project READMEs for detailed protocol specifications.
+
+## Development Status
+
+### Completed
+- AVR-LA touch sensor acquisition with I2C client register map
+- I2C address offset via ADDR1 strapping pin
+- PIC32CM bridge with 4 I2C buses, 8 AVR clients verified
+- USB CDC streaming with sensor-to-HID key mapping
+- Bidirectional command protocol (AVR status query, stream control)
+- GUI with bridge connection, heatmap visualization, per-key tuning
+- AVR UART debug output (printf at 115200 baud)
+- I2C bus mapping verified against POC2.5 schematic
+
+### In Progress
+- Sensor tuning and calibration optimization
+- Full 85-key layout validation
+
+### Future
+- Driven shield noise characterization
+- Analog gain optimization for proximity range
+- Measurement speed improvements
+- Host-side modification of AVR acquisition parameters
+- Palm sensor and scroller integration

@@ -1,137 +1,129 @@
 # Capacitive Keyboard Visualizer
 
-A PC-side development/debug/visualization tool for capacitive sensing keyboards based on Microchip AVR microcontrollers.
+A PC-side development/debug/visualization tool for capacitive sensing keyboards based on Microchip AVR-LA microcontrollers.
+
+**Framework:** Python 3.10+ / Dear PyGui  
+**Dependencies:** dearpygui, pyserial, pynput
 
 ## Features
 
-- **Real-time keyboard heatmap visualization** — See capacitive sensor values across all keys
-- **Multiple visualization modes** — Heatmap, Threshold, and Raw Values
-- **Keyboard input forwarding** — Forward detected keypresses to the system (like an on-screen keyboard)
-- **Adjustable thresholds** — Configure press/hover detection with hysteresis
-- **Serial communication** — Connects to keyboard firmware via USB/COM port
-- **Full 104-key ANSI layout** — Visual representation of standard keyboard
-
----
+- **Real-time keyboard heatmap visualization** with multiple modes (Heatmap, Threshold, Raw Values, Key Tuning)
+- **Bridge connection** to PIC32CM-LE (single USB CDC port for all 8 AVRs)
+- **AVR client status** polling — reports device ID and firmware version for each connected AVR
+- **Stream control** — start/stop cap touch data streaming from the bridge
+- **Per-key tuning** — click any key for threshold calibration with auto-tune
+- **Keyboard input forwarding** — forward detected keypresses to the system
+- **Configuration persistence** — per-key thresholds saved to `sensor_config.csv`
+- **Debug logging** to `debug.log` for I2C/serial diagnostics
 
 ## Quick Start
 
-### Prerequisites
-
-- **Python 3.10+**
-- **pip** (Python package manager)
-
-### Setup
-
 ```bash
-# Clone the repository
-git clone https://github.com/gmrozek-mchp/keycap.git
-cd keycap
-
-# Create virtual environment
+cd kb_gui
 python -m venv venv
-
-# Activate virtual environment
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
-
-# Install dependencies
+venv\Scripts\activate        # Windows
+# source venv/bin/activate   # macOS/Linux
 pip install -r requirements.txt
-
-# Run the visualizer
 python keyboard_visualizer.py
 ```
 
----
+## Connection Modes
 
-## Usage
+### Bridge Mode (Primary)
 
-1. **Connect** your keyboard's USB/serial adapter to the PC
-2. **Select the COM port** from the dropdown and click "Connect"
-3. **Adjust visualization mode** as needed:
-   - **Heatmap** — Color gradient showing sensor values (blue=low, red=high)
-   - **Threshold** — Gray/green display showing triggered vs idle keys
-   - **Raw Values** — Grayscale with numeric values on each key
-4. **Adjust thresholds** using the sliders to tune press/hover detection
-5. **Enable keyboard forwarding** (optional) — Check "Forward Keys to System" to send detected keypresses to the active application
+Single USB CDC connection to the PIC32CM-LE bridge, which merges all 8 AVR I2C streams.
 
-### Keyboard Forwarding
+1. Select the bridge COM port and click **Connect**
+2. Streaming starts automatically
+3. Use **Poll AVR Status** to query all 8 AVR device IDs
+4. Use **Stop Stream** / **Start Stream** to toggle data flow
 
-When enabled, the visualizer acts like an on-screen keyboard:
-- Keys that cross the press threshold send a keypress to the system
-- Keys that drop below the release threshold send a key release
-- Works with any application that accepts keyboard input
+When bridge is connected, direct U1/U2 ports are disabled.
 
-**Warning:** The status indicator turns red when forwarding is active. Disable it when not testing to avoid unintended input.
+### Direct AVR Mode (Legacy)
 
----
+Separate serial connections to individual AVRs (U1 for A-Z keys, U2 for numeric/misc). Used when no bridge is available.
 
-## Windows Development Setup
+## Controls
 
-### Prerequisites
+### Connection Row
 
-1. **Python 3.10+** — Download from [python.org](https://www.python.org/downloads/windows/)
-   - During installation, check **"Add Python to PATH"**
+| Control | Description |
+|---------|-------------|
+| Bridge Port | COM port selector and Connect/Disconnect for PIC32CM bridge |
+| U1 Port | Direct serial to AVR U1 (disabled when bridge active) |
+| U2 Port | Direct serial to AVR U2 (disabled when bridge active) |
+| Refresh Ports | Rescan available COM ports |
+| Poll AVR Status | Send one-shot query to report all 8 AVR connection states |
+| Stop/Start Stream | Toggle cap touch data streaming on the bridge |
 
-2. **Git** (optional) — For cloning the repository
+### AVR Client Status Row
 
-### Setup Steps
+Displays connection status for AVR1-AVR8. After polling:
+- **Green** `0xD1 v1.0` — AVR connected, showing device ID and firmware version
+- **Red** `N/C` — AVR not responding
+- **Gray** `--` — Not yet polled
 
-1. **Open Command Prompt or PowerShell**
+### Visualization Modes
 
-2. **Clone the project:**
-   ```cmd
-   cd C:\Projects
-   git clone https://github.com/gmrozek-mchp/keycap.git
-   cd keycap
-   ```
+| Mode | Description |
+|------|-------------|
+| Heatmap | Color gradient (blue=low, red=high) |
+| Threshold | Green/gray based on press threshold |
+| Raw Values | Grayscale with numeric delta values |
+| Key Tuning | Hover/press thresholds overlaid as numbers |
 
-3. **Create and activate virtual environment:**
-   ```cmd
-   python -m venv venv
-   venv\Scripts\activate
-   ```
+### Key Tuning
 
-4. **Install dependencies:**
-   ```cmd
-   pip install -r requirements.txt
-   ```
+Click any key to open the tuning window:
+- Vertical bar shows real-time delta vs hover/press thresholds
+- **Auto-calibrate** measures baseline noise floor
+- Save applies thresholds to `sensor_config.csv`
 
-5. **Run the visualizer:**
-   ```cmd
-   python keyboard_visualizer.py
-   ```
+## Serial Protocol
 
----
+### Data Stream (Sync 0xAA)
 
-## macOS Development Setup
+120-byte packets from bridge, continuous when streaming enabled.
 
-1. **Install Python 3.10+** (via Homebrew or python.org)
+| Offset | Size | Description |
+|--------|------|-------------|
+| 0 | 1 | Sync byte (0xAA) |
+| 1 | 1 | Sequence number |
+| 2-118 | 117 | Sensor data (HID-mapped, 8-bit scaled deltas) |
+| 119 | 1 | Checksum (XOR of data bytes) |
 
-2. **Clone and setup:**
-   ```bash
-   git clone https://github.com/gmrozek-mchp/keycap.git
-   cd keycap
-   python3 -m venv venv
-   source venv/bin/activate
-   pip install -r requirements.txt
-   ```
+Byte positions map to HID Usage IDs: positions 4-99 are keys (0x04-0x63), 100-107 are modifiers (0xE0-0xE7), 108-110 are palm sensors, 111-116 are scroller data.
 
-3. **Run:**
-   ```bash
-   python keyboard_visualizer.py
-   ```
+### Command Protocol (Sync 0x55)
 
-4. **Keyboard forwarding permission:** When using "Forward Keys to System", macOS will prompt for Accessibility permissions. Grant access in System Preferences → Privacy & Security → Accessibility.
+Polled commands sent from GUI to bridge. Distinct sync byte avoids collision with stream.
 
----
+| Command | Bytes Sent | Response |
+|---------|-----------|----------|
+| AVR Status Query | `[0x55, 0x01]` | 28-byte response with per-AVR status |
+| Stream Enable | `[0x55, 0x02, 0x01]` | None |
+| Stream Disable | `[0x55, 0x02, 0x00]` | None |
 
-## Building a Standalone Windows Executable
+## Configuration
 
-To create a single `.exe` file that runs without Python installed:
+### Serial Port Settings
 
-### Build Command
+- **Baud Rate:** Configurable (default 460800)
+- **Data Bits:** 8, **Parity:** None, **Stop Bits:** 1
+
+### Threshold Defaults
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Press Threshold | 128 | Delta value for key activation |
+| Press Hysteresis | 20 | Release margin below press threshold |
+| Hover Threshold | 60 | Delta value for hover detection |
+| Hover Hysteresis | 15 | Release margin below hover threshold |
+
+Per-key overrides stored in `sensor_config.csv`.
+
+## Building Standalone Executable
 
 ```cmd
 venv\Scripts\activate
@@ -139,114 +131,33 @@ pip install pyinstaller
 pyinstaller --onefile --windowed --name "KeyboardVisualizer" keyboard_visualizer.py
 ```
 
-### Output
+Output: `dist/KeyboardVisualizer.exe`
 
-```
-keycap/
-├── dist/
-│   └── KeyboardVisualizer.exe    <-- Distribute this file
-├── build/                         <-- Temporary (can delete)
-└── KeyboardVisualizer.spec        <-- Build configuration
-```
+## Debug Logging
 
-### Build Script
-
-Use the included `build.bat` for convenience:
-```cmd
-build.bat
-```
-
----
-
-## Serial Protocol
-
-The visualizer expects data from the keyboard firmware in the following format:
-
-| Byte | Content |
-|------|---------|
-| 0 | Sync byte (0xAA) |
-| 1 | Sequence number (0-255) |
-| 2-109 | Capacitive data (108 bytes, HID-mapped) |
-| 110 | Checksum (XOR of bytes 2-109) |
-
-**Total packet size:** 111 bytes
-
-See `PROTOCOL.md` for detailed protocol specification.
-
----
+Debug output writes to `kb_gui/debug.log` (recreated each launch). Logs:
+- TX/RX commands and responses
+- AVR status query results with raw hex
+- Serial errors and timeouts
 
 ## Project Structure
 
 ```
-keycap/
-├── keyboard_visualizer.py    # Main application
-├── requirements.txt          # Python dependencies (dearpygui, pyserial, pynput)
+kb_gui/
+├── keyboard_visualizer.py    # Main application (single file)
+├── requirements.txt          # Python dependencies
+├── sensor_config.csv         # Per-key threshold configuration
+├── debug.log                 # Debug output (generated at runtime)
 ├── README.md                 # This file
-├── PROTOCOL.md               # Serial protocol specification
-├── build.bat                 # Windows build script
-├── .github/workflows/        # GitHub Actions for automated builds
-├── venv/                     # Virtual environment (not committed)
-├── dist/                     # Built executables (not committed)
-└── build/                    # Build artifacts (not committed)
+└── venv/                     # Virtual environment (not committed)
 ```
-
----
-
-## Configuration
-
-### Serial Port Settings
-
-- **Baud Rate:** Configurable (default 115,200)
-- **Data Bits:** 8
-- **Parity:** None
-- **Stop Bits:** 1
-
-### Threshold Settings
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| Press Threshold | 128 | Value above which a key is considered pressed |
-| Press Hysteresis | 20 | Prevents jitter on press/release boundary |
-| Hover Threshold | 60 | Value above which a key shows hover state |
-| Hover Hysteresis | 15 | Prevents jitter on hover boundary |
-
----
 
 ## Troubleshooting
 
-### "Python not found" on Windows
-
-Ensure Python is in your PATH:
-```cmd
-python --version
-```
-If not found, reinstall Python with "Add to PATH" checked.
-
-### PyInstaller antivirus false positives
-
-Some antivirus software flags PyInstaller executables. Options:
-1. Add an exception for the `dist/` folder
-2. Sign the executable with a code signing certificate
-
-### Dear PyGui won't start (Windows)
-
-Ensure you have the Visual C++ Redistributable installed:
-- Download from [Microsoft](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
-
-### Keyboard forwarding not working (macOS)
-
-Grant Accessibility permissions:
-1. Open System Preferences → Privacy & Security → Accessibility
-2. Add and enable the terminal or Python application
-
-### Serial port not detected
-
-- Ensure the USB adapter is connected
-- Check Device Manager (Windows) or `ls /dev/tty.*` (macOS) for the port
-- Try clicking "Refresh" in the port dropdown
-
----
-
-## License
-
-Internal development tool — Microchip AVR Keyboard Project
+| Issue | Solution |
+|-------|----------|
+| Python not found | Reinstall with "Add to PATH" checked |
+| Dear PyGui won't start | Install Visual C++ Redistributable |
+| Serial port not detected | Check Device Manager, click Refresh Ports |
+| Keyboard forwarding not working (macOS) | Grant Accessibility permissions |
+| PyInstaller antivirus false positive | Add exception for dist/ folder |
