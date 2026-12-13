@@ -85,10 +85,10 @@ static void F_DRV_USBFSV1_Tasks(  void *pvParameters  )
 static void F_I2C_EnablePullUps(void)
 {
     /* Enable internal pull-ups on all I2C SDA/SCL pins (no external pull-ups on board) */
-    /* SERCOM2: PA08 (SDA), PA09 (SCL) — AVR1, AVR2 */
+    /* SERCOM2: PA08 (SDA), PA09 (SCL) — AVR3, AVR4 */
     PORT_REGS->GROUP[0].PORT_PINCFG[8] |= PORT_PINCFG_PULLEN_Msk;
     PORT_REGS->GROUP[0].PORT_PINCFG[9] |= PORT_PINCFG_PULLEN_Msk;
-    /* SERCOM4: PA12 (SDA), PA13 (SCL) — AVR3, AVR4 */
+    /* SERCOM4: PA12 (SDA), PA13 (SCL) — AVR1, AVR2 */
     PORT_REGS->GROUP[0].PORT_PINCFG[12] |= PORT_PINCFG_PULLEN_Msk;
     PORT_REGS->GROUP[0].PORT_PINCFG[13] |= PORT_PINCFG_PULLEN_Msk;
     /* SERCOM1: PA16 (SDA), PA17 (SCL) — AVR5, AVR6 */

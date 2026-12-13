@@ -741,7 +741,6 @@ class SerialManager:
         cmd = packet[1]
         _dbg.debug(f"RX: checksum OK, cmd=0x{cmd:02X}")
         if cmd == CMD_QUERY_AVR_STATUS:
-            self._avr_query_sent_time = 0
             with self.lock:
                 for i in range(AVR_COUNT):
                     offset = 2 + (i * 3)
@@ -760,17 +759,9 @@ class SerialManager:
         if self.serial_conn and self.serial_conn.is_open:
             try:
                 self.serial_conn.write(bytes([CMD_SYNC_BYTE, CMD_QUERY_AVR_STATUS]))
-                self._avr_query_sent_time = time.time()
                 _dbg.debug("TX cmd: [0x55, 0x01] AVR status query sent")
             except serial.SerialException as e:
                 _dbg.debug(f"TX cmd FAILED: {e}")
-
-    def check_avr_query_timeout(self):
-        """Log if AVR status response hasn't arrived within 1 second."""
-        t = getattr(self, '_avr_query_sent_time', 0)
-        if t > 0 and time.time() - t > 1.0:
-            _dbg.debug("RX TIMEOUT: no AVR status response within 1s")
-            self._avr_query_sent_time = 0
 
     def send_streaming_command(self, enable):
         """Send a command to enable or disable cap touch data streaming."""

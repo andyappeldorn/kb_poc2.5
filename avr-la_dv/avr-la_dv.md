@@ -1,1 +1,0 @@
-# AVR-LA Data Visualizer Project
