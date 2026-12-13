@@ -1,1 +1,4 @@
-- [MCC pin config update needed](project_mcc-pin-update.md) — MCC files still have old AVR1/2 ↔ AVR3/4 SERCOM mapping; update when ready
+- [User profile](user_profile.md) — Embedded FW engineer, Microchip toolchain, capacitive keyboard project
+- [Debug approach](feedback_debug-approach.md) — Printf on AVR UART, file logging with Monitor for GUI
+- [Hardware topology](project_hardware-topology.md) — Verified I2C bus mapping, AVR addresses, peripheral routing
+- [MCC GPIO naming](project_mcc-pin-update.md) — GPIO custom names for pins 7-12 (EN/INT) may not match schematic; needs verification
