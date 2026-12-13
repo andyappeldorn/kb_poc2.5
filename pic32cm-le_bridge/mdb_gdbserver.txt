@@ -1,0 +1,6 @@
+device PIC32CM2532LE00048
+set communication.interface swd
+set poweroptions.powerenable false
+hwtool ICD5
+program "out/pic32cmle_bridge/default.elf"
+run

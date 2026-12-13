@@ -1,0 +1,40 @@
+device PIC32CM2532LE00048
+set communication.interface swd
+set poweroptions.powerenable false
+hwtool ICD5
+program "out/pic32cmle_bridge/default.elf"
+run
+sleep 2000
+halt
+echo /* === PIC32CM App State === */
+print appData.state
+print appData.isConfigured
+print appData.streamingEnabled
+print appData.identityQueryPending
+print appData.identityReadInProgress
+echo /* === AVR1 Touch Data === */
+print touchData[0].valid
+print touchData[0].identityValid
+print touchData[0].deviceId
+print touchData[0].fwVersion
+print touchData[0].readCount
+print touchData[0].errorCount
+echo /* === AVR2 Touch Data === */
+print touchData[1].valid
+print touchData[1].identityValid
+print touchData[1].deviceId
+print touchData[1].fwVersion
+print touchData[1].readCount
+print touchData[1].errorCount
+echo /* === I2C SERCOM Status (peripheral memory) === */
+echo /* SERCOM2 (AVR3/4) STATUS */
+x /mw 0x42000818
+echo /* SERCOM4 (AVR1/2) STATUS */
+x /mw 0x42001018
+echo /* SERCOM1 (AVR5/6) STATUS */
+x /mw 0x42000418
+echo /* SERCOM0 (AVR7/8) STATUS */
+x /mw 0x42000018
+echo /* === Done === */
+continue
+quit

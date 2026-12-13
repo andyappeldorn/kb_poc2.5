@@ -1,0 +1,7 @@
+device AVR32LA32
+set communication.interface updi
+set poweroptions.powerenable false
+hwtool pkob5
+program "out/avr-la_cap/default.elf"
+reset
+quit
