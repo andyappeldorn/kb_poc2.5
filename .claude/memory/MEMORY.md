@@ -2,3 +2,4 @@
 - [Debug approach](feedback_debug-approach.md) — Printf on AVR UART, file logging with Monitor for GUI
 - [Hardware topology](project_hardware-topology.md) — Verified I2C bus mapping, AVR addresses, peripheral routing
 - [MCC GPIO naming](project_mcc-pin-update.md) — GPIO custom names for pins 7-12 (EN/INT) may not match schematic; needs verification
+- [Remote GDB server](project_remote-gdb.md) — Planned Raspberry Pi setup for remote debugging via OpenOCD; docs ready, not yet implemented
