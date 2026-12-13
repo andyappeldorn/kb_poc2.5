@@ -16,8 +16,7 @@ extern "C" {
 #define AVR_I2C_ADDR_BASE           0x50
 #define AVR_I2C_ADDR_OFFSET         0x51
 
-/* TODO: verify AVR_NUM_CHANNELS for AVR-LA (POC2 AVR-DA used 28) */
-#define AVR_NUM_CHANNELS            28
+#define AVR_NUM_CHANNELS            12
 #define AVR_DELTA_SIZE_BYTES        (AVR_NUM_CHANNELS * 2)  /* int16_t per channel */
 
 /* AVR register map addresses (read only from bridge perspective) */
@@ -58,10 +57,6 @@ typedef enum {
     AVR_INSTANCE_AVR7 = 6,  /* SERCOM0, base addr  */
     AVR_INSTANCE_AVR8 = 7   /* SERCOM0, offset addr */
 } AVR_INSTANCE;
-
-/* Legacy aliases — keep cap_stream.c compiling until key-map rework */
-#define AVR_INSTANCE_U1  AVR_INSTANCE_AVR1
-#define AVR_INSTANCE_U2  AVR_INSTANCE_AVR2
 
 typedef enum {
     AVR_STATUS_OK = 0,

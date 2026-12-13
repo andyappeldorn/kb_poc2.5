@@ -3,35 +3,51 @@
 #include <string.h>
 
 /*============================================================================
- * Sensor-to-position mapping tables (from Dell_U1/U2 cap_stream.c)
+ * Per-AVR channel-to-position mapping tables (POC2.5 key assignments)
  *
- * U1: 28 letter/special key sensors -> HID byte positions 4-42
- * U2: sensors 0-9 are number keys, 10-12 are palm, 13-27 are slider segments
+ * Each AVR-LA has 12 PTC channels (Y3-Y7, Y48-Y51, Y16-Y18).
+ * Table value = data byte position in the stream packet:
+ *   Regular keys (HID 0x04-0x63): position = HID code
+ *   Modifier keys (HID 0xE0-0xE7): position = 100 + (HID - 0xE0)
+ *   0xFF = unused channel
+ *
+ * Source: pic32cm-le_bridge/README.md "Key Mappings" section
  *============================================================================*/
 
-static const uint8_t u1_sensor_to_position[AVR_NUM_CHANNELS] = {
-    42, 40, 19, 18, 12, 24, 28, 23, 21,  8, 25,  6, 27, 29,  4, 22,
-     7,  9, 10, 15, 14, 13, 11, 16, 17,  5, 20, 26
-};
+#define MAP_UNUSED  0xFF
 
-/* U2: sensors 0-9 map to number keys, 10-12 to palm bytes, rest unused (0xFF) */
-static const uint8_t u2_sensor_to_position[AVR_NUM_CHANNELS] = {
-    0x27,  /* sensor 0:  '0' key (byte 39) */
-    0x1E,  /* sensor 1:  '1' key (byte 30) */
-    0x1F,  /* sensor 2:  '2' */
-    0x20,  /* sensor 3:  '3' */
-    0x21,  /* sensor 4:  '4' */
-    0x22,  /* sensor 5:  '5' */
-    0x23,  /* sensor 6:  '6' */
-    0x24,  /* sensor 7:  '7' */
-    0x25,  /* sensor 8:  '8' */
-    0x26,  /* sensor 9:  '9' */
-    108,   /* sensor 10: left palm */
-    109,   /* sensor 11: center palm */
-    110,   /* sensor 12: right palm */
-    0xFF, 0xFF, 0xFF, 0xFF, 0xFF,  /* sensors 13-17: slider segments */
-    0xFF, 0xFF, 0xFF, 0xFF, 0xFF,  /* sensors 18-22 */
-    0xFF, 0xFF, 0xFF, 0xFF, 0xFF   /* sensors 23-27 */
+static const uint8_t avr_to_position[AVR_NUM_INSTANCES][AVR_NUM_CHANNELS] = {
+    /* AVR1: Down, Up, RShift, Right, Enter, \|, Backspace, Delete, Insert */
+    { 0x51, 0x52,  105, 0x4F, 0x28, 0x31, 0x2A, 0x4C, 0x49,
+      MAP_UNUSED, MAP_UNUSED, MAP_UNUSED },
+
+    /* AVR2: /?, Left, P, 0, F11, ', [{, -_, F12, +=, ]} */
+    { 0x38, 0x50, 0x13, 0x27, 0x44, 0x34, 0x2F, 0x2D, 0x45,
+      0x2E, 0x30, MAP_UNUSED },
+
+    /* AVR3: F8, .>, [Copilot], L, I, 8, F9, O, 7, F10, ;: */
+    { 0x41, 0x37, MAP_UNUSED, 0x0F, 0x0C, 0x25, 0x42, 0x12, 0x24,
+      0x43, 0x33, MAP_UNUSED },
+
+    /* AVR4: N, H, Y, M, RAlt, J, K, ,<, U, 9 */
+    { 0x11, 0x0B, 0x1C, 0x10,  106, 0x0D, 0x0E, 0x36, 0x18,
+      0x26, MAP_UNUSED, MAP_UNUSED },
+
+    /* AVR5: `~, Tab, Caps, LCtrl, LShift, Esc, F1, 1, [FN], F2 */
+    { 0x35, 0x2B, 0x39,  100,  101, 0x29, 0x3A, 0x1E, MAP_UNUSED,
+      0x3B, MAP_UNUSED, MAP_UNUSED },
+
+    /* AVR6: Q, 2, F3, A, W, Z, 3, F4, Win, S, E */
+    { 0x14, 0x1F, 0x3C, 0x04, 0x1A, 0x1D, 0x20, 0x3D,  103,
+      0x16, 0x08, MAP_UNUSED },
+
+    /* AVR7: 4, F5, X, D, R, 5, F6, LAlt, C, F, T */
+    { 0x21, 0x3E, 0x1B, 0x07, 0x15, 0x22, 0x3F,  102, 0x06,
+      0x09, 0x17, MAP_UNUSED },
+
+    /* AVR8: 6, F7, V, G, B, SB1-SB5 (spacebar segments all map to Space) */
+    { 0x23, 0x40, 0x19, 0x0A, 0x05, 0x2C, 0x2C, 0x2C, 0x2C,
+      0x2C, MAP_UNUSED, MAP_UNUSED },
 };
 
 /*============================================================================
@@ -65,22 +81,24 @@ uint8_t CAP_STREAM_BuildPacket(uint8_t *pktBuf)
 {
     uint8_t data[CAP_STREAM_DATA_SIZE];
     uint8_t checksum = 0;
-    uint8_t i;
-
-    const AVR_TOUCH_DATA *u1 = AVR_CAP_TOUCH_GetData(AVR_INSTANCE_U1);
-    const AVR_TOUCH_DATA *u2 = AVR_CAP_TOUCH_GetData(AVR_INSTANCE_U2);
+    uint8_t i, ch;
 
     memset(data, 0, CAP_STREAM_DATA_SIZE);
 
-    /* Map U1 sensor deltas to protocol byte positions */
-    if (u1 != NULL && u1->valid)
+    for (i = 0; i < AVR_NUM_INSTANCES; i++)
     {
-        for (i = 0; i < AVR_NUM_CHANNELS; i++)
+        const AVR_TOUCH_DATA *avr = AVR_CAP_TOUCH_GetData((AVR_INSTANCE)i);
+        if (avr == NULL || !avr->valid)
         {
-            uint8_t pos = u1_sensor_to_position[i];
-            if (pos < CAP_STREAM_DATA_SIZE)
+            continue;
+        }
+
+        for (ch = 0; ch < AVR_NUM_CHANNELS; ch++)
+        {
+            uint8_t pos = avr_to_position[i][ch];
+            if (pos != MAP_UNUSED && pos < CAP_STREAM_DATA_SIZE)
             {
-                uint8_t val = scale_delta(u1->deltas[i]);
+                uint8_t val = scale_delta(avr->deltas[ch]);
                 if (val > data[pos])
                 {
                     data[pos] = val;
@@ -89,47 +107,11 @@ uint8_t CAP_STREAM_BuildPacket(uint8_t *pktBuf)
         }
     }
 
-    /* Map U2 sensor deltas to protocol byte positions */
-    if (u2 != NULL && u2->valid)
-    {
-        for (i = 0; i < AVR_NUM_CHANNELS; i++)
-        {
-            uint8_t pos = u2_sensor_to_position[i];
-            if (pos < CAP_STREAM_DATA_SIZE)
-            {
-                uint8_t val = scale_delta(u2->deltas[i]);
-                if (val > data[pos])
-                {
-                    data[pos] = val;
-                }
-            }
-        }
-
-        /* Scroller data from QTM touch library (read via I2C scroller registers) */
-        data[111] = (u2->scrollerDelta[0] > 255) ? 255 : (uint8_t)u2->scrollerDelta[0];
-        data[112] = u2->scrollerPosition[0];
-        data[113] = (u2->scrollerDelta[1] > 255) ? 255 : (uint8_t)u2->scrollerDelta[1];
-        data[114] = u2->scrollerPosition[1];
-        data[115] = (u2->scrollerDelta[2] > 255) ? 255 : (uint8_t)u2->scrollerDelta[2];
-        data[116] = u2->scrollerPosition[2];
-
-        /* Spacebar key (byte 44, HID 0x2C) from scroller 0 delta */
-        {
-            uint8_t val = (u2->scrollerDelta[0] > 255) ? 127 : (uint8_t)(u2->scrollerDelta[0] / 2);
-            if (val > data[44])
-            {
-                data[44] = val;
-            }
-        }
-    }
-
-    /* Compute checksum (XOR of all 117 data bytes) */
     for (i = 0; i < CAP_STREAM_DATA_SIZE; i++)
     {
         checksum ^= data[i];
     }
 
-    /* Assemble packet: SYNC + SEQ + DATA + CHECKSUM */
     pktBuf[0] = CAP_STREAM_SYNC_BYTE;
     pktBuf[1] = sequence_number++;
     memcpy(&pktBuf[2], data, CAP_STREAM_DATA_SIZE);

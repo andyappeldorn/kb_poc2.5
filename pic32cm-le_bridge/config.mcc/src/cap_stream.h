@@ -22,10 +22,7 @@ extern "C" {
  *============================================================================*/
 
 /**
- * @brief Build a merged CAP stream packet from U1 and U2 I2C delta data.
- *        Reads the latest deltas from avr_cap_touch module, scales to 8-bit,
- *        maps to protocol byte positions, and writes the complete 120-byte
- *        packet into the provided buffer.
+ * @brief Build a stream packet from all 8 AVR-LA I2C delta readings.
  *
  * @param pktBuf  Output buffer, must be at least CAP_STREAM_PACKET_SIZE bytes
  * @return Number of bytes written (always CAP_STREAM_PACKET_SIZE on success)
