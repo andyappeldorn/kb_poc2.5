@@ -9,22 +9,22 @@ Pin Number,Pin ID,Custom Name,Function,Mode, Direction,Latch,Pull Up,Pull Down,D
 10,PA05,GPIO_AVR2_EN,GPIO,Digital,Out,High,,,NORMAL
 11,PA06,GPIO_AVR3_INT,GPIO,Digital,In,n/a,Yes,No,NORMAL
 12,PA07,GPIO_AVR2_INT,GPIO,Digital,In,n/a,Yes,No,NORMAL
-13,PA08,,SERCOM2_PAD0,Digital,High Impedance,n/a,No,No,NORMAL
-14,PA09,,SERCOM2_PAD1,Digital,High Impedance,n/a,No,No,NORMAL
+13,PA08,,SERCOM2_PAD0,Digital,High Impedance,n/a,Yes,No,NORMAL
+14,PA09,,SERCOM2_PAD1,Digital,High Impedance,n/a,Yes,No,NORMAL
 15,PA10,GPIO_AVR1_EN,GPIO,Digital,Out,High,,,NORMAL
 16,PA11,GPIO_AVR1_INT,GPIO,Digital,In,n/a,Yes,No,NORMAL
-21,PA12,,SERCOM4_PAD0,Digital,High Impedance,n/a,No,No,NORMAL
-22,PA13,,SERCOM4_PAD1,Digital,High Impedance,n/a,No,No,NORMAL
+21,PA12,,SERCOM4_PAD0,Digital,High Impedance,n/a,Yes,No,NORMAL
+22,PA13,,SERCOM4_PAD1,Digital,High Impedance,n/a,Yes,No,NORMAL
 23,PA14,GPIO_AVR5_EN,GPIO,Digital,Out,High,,,NORMAL
 24,PA15,GPIO_AVR5_INT,GPIO,Digital,In,n/a,Yes,No,NORMAL
-25,PA16,,SERCOM1_PAD0,Digital,High Impedance,n/a,No,No,NORMAL
-26,PA17,,SERCOM1_PAD1,Digital,High Impedance,n/a,No,No,NORMAL
+25,PA16,,SERCOM1_PAD0,Digital,High Impedance,n/a,Yes,No,NORMAL
+26,PA17,,SERCOM1_PAD1,Digital,High Impedance,n/a,Yes,No,NORMAL
 27,PA18,GPIO_AVR6_EN,GPIO,Digital,Out,High,,,NORMAL
 28,PA19,GPIO_AVR6_INT,GPIO,Digital,In,n/a,Yes,No,NORMAL
 29,PA20,GPIO_AVR7_EN,GPIO,Digital,Out,High,,,NORMAL
 30,PA21,GPIO_AVR7_INT,GPIO,Digital,In,n/a,Yes,No,NORMAL
-31,PA22,,SERCOM0_PAD0,Digital,High Impedance,n/a,No,No,NORMAL
-32,PA23,,SERCOM0_PAD1,Digital,In/Out,Low,,,NORMAL
+31,PA22,,SERCOM0_PAD0,Digital,High Impedance,n/a,Yes,No,NORMAL
+32,PA23,,SERCOM0_PAD1,Digital,High Impedance,n/a,Yes,No,NORMAL
 33,PA24,,USB_DM,Digital,High Impedance,n/a,No,No,NORMAL
 34,PA25,,USB_DP,Digital,High Impedance,n/a,No,No,NORMAL
 37,PB22,GPIO_AVR8_EN,GPIO,Digital,Out,High,,,NORMAL
@@ -32,4 +32,4 @@ Pin Number,Pin ID,Custom Name,Function,Mode, Direction,Latch,Pull Up,Pull Down,D
 45,PA30,,Available,,,,,,NORMAL
 46,PA31,,Available,,,,,,NORMAL
 47,PB02,PWM_KB_LED,TC2_WO0,Digital,High Impedance,n/a,No,No,NORMAL
-48,PB03,GPIO_AVR8_INT,GPIO,Digital,In/Out,Low,,,NORMAL
+48,PB03,GPIO_AVR8_INT,GPIO,Digital,In,n/a,Yes,No,NORMAL

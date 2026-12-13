@@ -240,7 +240,7 @@ data:
       children:
       - children:
         - attributes:
-            value: Out
+            value: ''
           type: User
         type: Values
       type: String
@@ -273,7 +273,7 @@ data:
       children:
       - children:
         - attributes:
-            value: 'True'
+            value: ''
           type: User
         type: Values
       type: String
@@ -281,6 +281,12 @@ data:
       attributes:
         id: PIN_32_LAT
         label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
       type: String
     PIN_32_MODE:
       attributes:
@@ -311,7 +317,7 @@ data:
       children:
       - children:
         - attributes:
-            value: ''
+            value: 'True'
           type: User
         type: Values
       type: String
@@ -323,7 +329,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x944438'
+            value: '0x144438'
           type: Dynamic
         type: Values
       type: String
@@ -335,7 +341,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x3cccfc'
+            value: '0xfffffc'
           type: Dynamic
         type: Values
       type: String
@@ -359,7 +365,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x3'
+            value: '0x5'
           type: Dynamic
         type: Values
       type: String
@@ -807,7 +813,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x1'
+            value: '0x5'
           type: Dynamic
         type: Values
       type: String
@@ -876,7 +882,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x1'
+            value: '0x5'
           type: Dynamic
         type: Values
       type: String
@@ -1353,7 +1359,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x1'
+            value: '0x5'
           type: Dynamic
         type: Values
       type: String
@@ -1422,7 +1428,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x1'
+            value: '0x5'
           type: Dynamic
         type: Values
       type: String
@@ -3690,7 +3696,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x400108'
+            value: '0x400100'
           type: Dynamic
         type: Values
       type: String
@@ -3770,7 +3776,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x400300'
+            value: '0x400308'
           type: Dynamic
         type: Values
       type: String
@@ -4648,41 +4654,89 @@ data:
       attributes:
         id: PIN_21_DIR
         label: Direction
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
       type: String
     PIN_21_LAT:
       attributes:
         id: PIN_21_LAT
         label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
       type: String
     PIN_21_PULLEN:
       attributes:
         id: PIN_21_PULLEN
         label: Pull Enable
+      children:
+      - children:
+        - attributes:
+            value: 'True'
+          type: User
+        type: Values
       type: String
     PIN_21_INEN:
       attributes:
         id: PIN_21_INEN
         label: Input Enable
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
       type: String
     PIN_22_DIR:
       attributes:
         id: PIN_22_DIR
         label: Direction
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
       type: String
     PIN_22_LAT:
       attributes:
         id: PIN_22_LAT
         label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
       type: String
     PIN_22_PULLEN:
       attributes:
         id: PIN_22_PULLEN
         label: Pull Enable
+      children:
+      - children:
+        - attributes:
+            value: 'True'
+          type: User
+        type: Values
       type: String
     PIN_22_INEN:
       attributes:
         id: PIN_22_INEN
         label: Input Enable
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
       type: String
     PIN_15_LAT:
       attributes:
@@ -4782,7 +4836,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x1'
+            value: '0x5'
           type: Dynamic
         type: Values
       type: String
@@ -4851,7 +4905,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x1'
+            value: '0x5'
           type: Dynamic
         type: Values
       type: String
@@ -5418,7 +5472,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x1'
+            value: '0x5'
           type: Dynamic
         type: Values
       type: String
@@ -5863,7 +5917,7 @@ data:
       - children:
         - attributes:
             id: core
-            value: '0x2'
+            value: '0x6'
           type: Dynamic
         type: Values
       type: String
@@ -5897,7 +5951,7 @@ data:
       children:
       - children:
         - attributes:
-            value: Out
+            value: ''
           type: User
         type: Values
       type: String
@@ -5938,6 +5992,248 @@ data:
     PIN_3_LAT:
       attributes:
         id: PIN_3_LAT
+        label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
+      type: String
+    PIN_31_DIR:
+      attributes:
+        id: PIN_31_DIR
+        label: Direction
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_31_LAT:
+      attributes:
+        id: PIN_31_LAT
+        label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
+      type: String
+    PIN_31_PULLEN:
+      attributes:
+        id: PIN_31_PULLEN
+        label: Pull Enable
+      children:
+      - children:
+        - attributes:
+            value: 'True'
+          type: User
+        type: Values
+      type: String
+    PIN_31_INEN:
+      attributes:
+        id: PIN_31_INEN
+        label: Input Enable
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_13_DIR:
+      attributes:
+        id: PIN_13_DIR
+        label: Direction
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_13_LAT:
+      attributes:
+        id: PIN_13_LAT
+        label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
+      type: String
+    PIN_13_PULLEN:
+      attributes:
+        id: PIN_13_PULLEN
+        label: Pull Enable
+      children:
+      - children:
+        - attributes:
+            value: 'True'
+          type: User
+        type: Values
+      type: String
+    PIN_13_INEN:
+      attributes:
+        id: PIN_13_INEN
+        label: Input Enable
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_14_DIR:
+      attributes:
+        id: PIN_14_DIR
+        label: Direction
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_14_LAT:
+      attributes:
+        id: PIN_14_LAT
+        label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
+      type: String
+    PIN_14_PULLEN:
+      attributes:
+        id: PIN_14_PULLEN
+        label: Pull Enable
+      children:
+      - children:
+        - attributes:
+            value: 'True'
+          type: User
+        type: Values
+      type: String
+    PIN_14_INEN:
+      attributes:
+        id: PIN_14_INEN
+        label: Input Enable
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_25_DIR:
+      attributes:
+        id: PIN_25_DIR
+        label: Direction
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_25_LAT:
+      attributes:
+        id: PIN_25_LAT
+        label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
+      type: String
+    PIN_25_PULLEN:
+      attributes:
+        id: PIN_25_PULLEN
+        label: Pull Enable
+      children:
+      - children:
+        - attributes:
+            value: 'True'
+          type: User
+        type: Values
+      type: String
+    PIN_25_INEN:
+      attributes:
+        id: PIN_25_INEN
+        label: Input Enable
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_26_DIR:
+      attributes:
+        id: PIN_26_DIR
+        label: Direction
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_26_LAT:
+      attributes:
+        id: PIN_26_LAT
+        label: Initial Latch Value
+      children:
+      - children:
+        - attributes:
+            value: High
+          type: User
+        type: Values
+      type: String
+    PIN_26_PULLEN:
+      attributes:
+        id: PIN_26_PULLEN
+        label: Pull Enable
+      children:
+      - children:
+        - attributes:
+            value: 'True'
+          type: User
+        type: Values
+      type: String
+    PIN_26_INEN:
+      attributes:
+        id: PIN_26_INEN
+        label: Input Enable
+      children:
+      - children:
+        - attributes:
+            value: ''
+          type: User
+        type: Values
+      type: String
+    PIN_48_PULLEN:
+      attributes:
+        id: PIN_48_PULLEN
+        label: Pull Enable
+      children:
+      - children:
+        - attributes:
+            value: 'True'
+          type: User
+        type: Values
+      type: String
+    PIN_48_LAT:
+      attributes:
+        id: PIN_48_LAT
         label: Initial Latch Value
       children:
       - children:
