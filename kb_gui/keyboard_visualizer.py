@@ -793,96 +793,42 @@ class SerialManager:
 
 
 # =============================================================================
-# MULTI-PORT DATA MERGING
+# SENSOR DATA ACCESS
 # =============================================================================
 
-def get_merged_key_value(hid_code):
+def get_key_value(hid_code):
+    """Get the capacitive value for a key by HID code."""
+    return serial_manager.get_key_value(hid_code)
+
+
+def get_palm_values():
     """
-    Get the capacitive value for a key by merging data from both MCUs.
-    According to protocol: non-0 values are sent for keys the MCU supports,
-    non-supported keys are sent as 0s. We take the maximum (non-zero) value.
-    When bridge mode is active, the PIC32CMLE has already merged the streams.
-    """
-    if bridge_active:
-        return serial_manager_bridge.get_key_value(hid_code)
-
-    u1_value = serial_manager_u1.get_key_value(hid_code)
-    u2_value = serial_manager_u2.get_key_value(hid_code)
-
-    # Take the maximum non-zero value (or 0 if both are 0)
-    # This handles the case where one MCU sends 0 for unsupported keys
-    if u1_value > 0 and u2_value > 0:
-        # Both have values - take the maximum (shouldn't normally happen, but handle it)
-        return max(u1_value, u2_value)
-    elif u1_value > 0:
-        return u1_value
-    elif u2_value > 0:
-        return u2_value
-    else:
-        return 0
-
-
-def get_merged_palm_values():
-    """
-    Get Left, Center, Right palm presence values (PROTOCOL.md bytes 108-110)
-    by merging cap data from both MCUs (U2 supplies palm data; U1 sends 0).
+    Get Left, Center, Right palm presence values (bytes 108-110).
     Returns (left, center, right) each 0-255.
     """
-    if bridge_active:
-        data = serial_manager_bridge.get_cap_data()
-        left = data[PALM_BYTE_LEFT] if len(data) > PALM_BYTE_LEFT else 0
-        center = data[PALM_BYTE_CENTER] if len(data) > PALM_BYTE_CENTER else 0
-        right = data[PALM_BYTE_RIGHT] if len(data) > PALM_BYTE_RIGHT else 0
-        return (left, center, right)
-
-    u1_data = serial_manager_u1.get_cap_data()
-    u2_data = serial_manager_u2.get_cap_data()
-    left = max(u1_data[PALM_BYTE_LEFT] if len(u1_data) > PALM_BYTE_LEFT else 0,
-               u2_data[PALM_BYTE_LEFT] if len(u2_data) > PALM_BYTE_LEFT else 0)
-    center = max(u1_data[PALM_BYTE_CENTER] if len(u1_data) > PALM_BYTE_CENTER else 0,
-                 u2_data[PALM_BYTE_CENTER] if len(u2_data) > PALM_BYTE_CENTER else 0)
-    right = max(u1_data[PALM_BYTE_RIGHT] if len(u1_data) > PALM_BYTE_RIGHT else 0,
-                u2_data[PALM_BYTE_RIGHT] if len(u2_data) > PALM_BYTE_RIGHT else 0)
+    data = serial_manager.get_cap_data()
+    left = data[PALM_BYTE_LEFT] if len(data) > PALM_BYTE_LEFT else 0
+    center = data[PALM_BYTE_CENTER] if len(data) > PALM_BYTE_CENTER else 0
+    right = data[PALM_BYTE_RIGHT] if len(data) > PALM_BYTE_RIGHT else 0
     return (left, center, right)
 
 
-def get_merged_scroller_values():
+def get_scroller_values():
     """
-    Get delta and position for the 3 scrollers (PROTOCOL.md bytes 111-116)
-    by merging cap data from both MCUs. U2 supplies scroller data; U1 sends 0.
-    Returns list of (delta, position) for Space bar, Scroller 1, Scroller 2;
-    each value 0-255.
+    Get delta and position for the 3 scrollers (bytes 111-116).
+    Returns list of (delta, position) for Space bar, Scroller 1, Scroller 2.
     """
-    def byte_at(data, idx):
+    data = serial_manager.get_cap_data()
+    def byte_at(idx):
         return data[idx] if len(data) > idx else 0
-
-    if bridge_active:
-        data = serial_manager_bridge.get_cap_data()
-        return [
-            (byte_at(data, SCROLLER_SPACE_DELTA), byte_at(data, SCROLLER_SPACE_POS)),
-            (byte_at(data, SCROLLER_1_DELTA), byte_at(data, SCROLLER_1_POS)),
-            (byte_at(data, SCROLLER_2_DELTA), byte_at(data, SCROLLER_2_POS)),
-        ]
-
-    u1_data = serial_manager_u1.get_cap_data()
-    u2_data = serial_manager_u2.get_cap_data()
     return [
-        (max(byte_at(u1_data, SCROLLER_SPACE_DELTA), byte_at(u2_data, SCROLLER_SPACE_DELTA)),
-         max(byte_at(u1_data, SCROLLER_SPACE_POS), byte_at(u2_data, SCROLLER_SPACE_POS))),
-        (max(byte_at(u1_data, SCROLLER_1_DELTA), byte_at(u2_data, SCROLLER_1_DELTA)),
-         max(byte_at(u1_data, SCROLLER_1_POS), byte_at(u2_data, SCROLLER_1_POS))),
-        (max(byte_at(u1_data, SCROLLER_2_DELTA), byte_at(u2_data, SCROLLER_2_DELTA)),
-         max(byte_at(u1_data, SCROLLER_2_POS), byte_at(u2_data, SCROLLER_2_POS))),
+        (byte_at(SCROLLER_SPACE_DELTA), byte_at(SCROLLER_SPACE_POS)),
+        (byte_at(SCROLLER_1_DELTA), byte_at(SCROLLER_1_POS)),
+        (byte_at(SCROLLER_2_DELTA), byte_at(SCROLLER_2_POS)),
     ]
 
 
-# Two serial managers for the two AVR-DA MCUs
-serial_manager_u1 = SerialManager()  # AVR-DA_U1: A-Z keys
-serial_manager_u2 = SerialManager()  # AVR-DA_U2: numerical and miscellaneous keys
-
-# Bridge serial manager: PIC32CMLE merges both U1/U2 streams into one port
-serial_manager_bridge = SerialManager()
-bridge_active = False  # When True, bridge is connected and U1/U2 are disabled
+serial_manager = SerialManager()
 
 
 # =============================================================================
@@ -1000,7 +946,7 @@ def draw_keyboard(drawlist):
     
     for hid_code, key in keys.items():
         # Get value from merged serial data (both U1 and U2)
-        key.value = get_merged_key_value(hid_code)
+        key.value = get_key_value(hid_code)
         cfg = get_key_sensor_config(hid_code)
         baseline = cfg.get("baseline", 0)
         delta = key.value - baseline
@@ -1164,7 +1110,7 @@ def draw_keyboard(drawlist):
         gap = 3
         total_w = sb.width - 2 * gap
         bar_w = int(total_w / 3)
-        left_val, center_val, right_val = get_merged_palm_values()
+        left_val, center_val, right_val = get_palm_values()
         labels = ("L", "C", "R")
         for idx, (val, label) in enumerate(zip((left_val, center_val, right_val), labels)):
             bx = sb.x + idx * (bar_w + gap)
@@ -1568,7 +1514,7 @@ def _set_baseline_now():
     """Set baseline to current raw value (call when no finger on key)."""
     if tuning_window_hid_code is None or not dpg.does_item_exist("tuning_window"):
         return
-    raw = get_merged_key_value(tuning_window_hid_code)
+    raw = get_key_value(tuning_window_hid_code)
     cfg = get_key_sensor_config(tuning_window_hid_code)
     cfg["baseline"] = raw
     if dpg.does_item_exist("tune_baseline"):
@@ -1608,7 +1554,7 @@ def update_frame():
 
     # Tuning window: update vertical bar and current value
     if tuning_window_hid_code is not None and dpg.does_item_exist("tuning_window"):
-        raw = get_merged_key_value(tuning_window_hid_code)
+        raw = get_key_value(tuning_window_hid_code)
         cfg = get_key_sensor_config(tuning_window_hid_code)
         baseline = cfg.get("baseline", 0)
         delta = raw - baseline
@@ -1649,16 +1595,10 @@ def update_frame():
         max_value = max(k.value for k in keys.values()) if keys else 0
         
         # Build stats string
-        if bridge_active:
-            total_packets = serial_manager_bridge.packets_received
-            total_errors = serial_manager_bridge.packets_errors
-            total_rate = serial_manager_bridge.packet_rate
-            pkt_detail = f"Pkts: {total_packets} (Bridge)"
-        else:
-            total_packets = serial_manager_u1.packets_received + serial_manager_u2.packets_received
-            total_errors = serial_manager_u1.packets_errors + serial_manager_u2.packets_errors
-            total_rate = serial_manager_u1.packet_rate + serial_manager_u2.packet_rate
-            pkt_detail = f"Pkts: {total_packets} (U1:{serial_manager_u1.packets_received} U2:{serial_manager_u2.packets_received})"
+        total_packets = serial_manager.packets_received
+        total_errors = serial_manager.packets_errors
+        total_rate = serial_manager.packet_rate
+        pkt_detail = f"Pkts: {total_packets}"
 
         stats = (
             f"Pressed: {pressed_count}  |  "
@@ -1679,13 +1619,13 @@ def update_frame():
 
     # Update scroller output (delta and position for Space, S1, S2)
     if dpg.does_item_exist("scroller_text"):
-        scroller_data = get_merged_scroller_values()
+        scroller_data = get_scroller_values()
         labels = ("Space", "S1", "S2")
         parts = [f"{labels[i]} Δ:{scroller_data[i][0]:3d} Pos:{scroller_data[i][1]:3d}" for i in range(3)]
         dpg.set_value("scroller_text", "  |  ".join(parts))
 
         # When forwarding to system is enabled, map Scroller 2 position to screen brightness.
-        # Scroller 2 position is PROTOCOL byte SCROLLER_2_POS (index 2, element 1 from get_merged_scroller_values()).
+        # Scroller 2 position is PROTOCOL byte SCROLLER_2_POS (index 2, element 1 from get_scroller_values()).
         if (
             brightness_controller is not None
             and brightness_controller.is_available()
@@ -1701,7 +1641,7 @@ def update_frame():
                 _current_brightness_level = brightness
 
         # When forwarding to system is enabled, map Scroller 1 position to system volume.
-        # Scroller 1 position is PROTOCOL byte SCROLLER_1_POS (index 1, element 1 from get_merged_scroller_values()).
+        # Scroller 1 position is PROTOCOL byte SCROLLER_1_POS (index 1, element 1 from get_scroller_values()).
         if (
             volume_controller is not None
             and volume_controller.is_available()
@@ -1715,41 +1655,20 @@ def update_frame():
                 volume_controller.set_volume(volume_scalar)
                 _current_volume_level = volume_scalar
     
-    # Update connection status for bridge
-    if dpg.does_item_exist("connection_status_bridge"):
-        if serial_manager_bridge.is_connected():
-            dpg.set_value("connection_status_bridge", f"Bridge: {serial_manager_bridge.port}")
-            dpg.configure_item("connection_status_bridge", color=(100, 255, 100))
-            dpg.configure_item("connect_btn_bridge", label="Disconnect")
+    # Update connection status
+    if dpg.does_item_exist("connection_status"):
+        if serial_manager.is_connected():
+            dpg.set_value("connection_status", f"Connected: {serial_manager.port}")
+            dpg.configure_item("connection_status", color=(100, 255, 100))
+            dpg.configure_item("connect_btn", label="Disconnect")
         else:
-            dpg.set_value("connection_status_bridge", "Bridge: Disconnected")
-            dpg.configure_item("connection_status_bridge", color=(255, 100, 100))
-            dpg.configure_item("connect_btn_bridge", label="Connect")
-
-    # Update connection status for both ports
-    if dpg.does_item_exist("connection_status_u1"):
-        if serial_manager_u1.is_connected():
-            dpg.set_value("connection_status_u1", f"U1: {serial_manager_u1.port}")
-            dpg.configure_item("connection_status_u1", color=(100, 255, 100))
-            dpg.configure_item("connect_btn_u1", label="Disconnect")
-        else:
-            dpg.set_value("connection_status_u1", "U1: Disconnected")
-            dpg.configure_item("connection_status_u1", color=(255, 100, 100))
-            dpg.configure_item("connect_btn_u1", label="Connect")
-
-    if dpg.does_item_exist("connection_status_u2"):
-        if serial_manager_u2.is_connected():
-            dpg.set_value("connection_status_u2", f"U2: {serial_manager_u2.port}")
-            dpg.configure_item("connection_status_u2", color=(100, 255, 100))
-            dpg.configure_item("connect_btn_u2", label="Disconnect")
-        else:
-            dpg.set_value("connection_status_u2", "U2: Disconnected")
-            dpg.configure_item("connection_status_u2", color=(255, 100, 100))
-            dpg.configure_item("connect_btn_u2", label="Connect")
+            dpg.set_value("connection_status", "Disconnected")
+            dpg.configure_item("connection_status", color=(255, 100, 100))
+            dpg.configure_item("connect_btn", label="Connect")
 
     # Update AVR status display (data populated by manual poll button)
-    if serial_manager_bridge.is_connected():
-        avr_list, avr_valid = serial_manager_bridge.get_avr_status()
+    if serial_manager.is_connected():
+        avr_list, avr_valid = serial_manager.get_avr_status()
         for i in range(AVR_COUNT):
             tag = f"avr_status_{i}"
             if not dpg.does_item_exist(tag):
@@ -1778,49 +1697,29 @@ _port_mapping = []
 
 
 def refresh_ports():
-    """Refresh the list of available serial ports for Bridge, U1, and U2."""
+    """Refresh the list of available serial ports."""
     global _port_mapping
     ports = SerialManager.list_ports()
     _port_mapping = [p[0] for p in ports]
     port_descriptions = [p[1] for p in ports]
 
-    if dpg.does_item_exist("port_combo_bridge"):
-        dpg.configure_item("port_combo_bridge", items=port_descriptions)
+    if dpg.does_item_exist("port_combo"):
+        dpg.configure_item("port_combo", items=port_descriptions)
         if port_descriptions:
-            dpg.set_value("port_combo_bridge", port_descriptions[0])
-
-    if dpg.does_item_exist("port_combo_u1"):
-        dpg.configure_item("port_combo_u1", items=port_descriptions)
-        if port_descriptions:
-            dpg.set_value("port_combo_u1", port_descriptions[0])
-
-    if dpg.does_item_exist("port_combo_u2"):
-        dpg.configure_item("port_combo_u2", items=port_descriptions)
-        if port_descriptions and len(port_descriptions) > 1:
-            dpg.set_value("port_combo_u2", port_descriptions[1])
+            dpg.set_value("port_combo", port_descriptions[0])
 
 
-def _set_u1_u2_controls_enabled(enabled):
-    """Enable or disable the U1/U2 serial port controls."""
-    for tag in ("port_combo_u1", "baud_combo_u1", "connect_btn_u1",
-                "port_combo_u2", "baud_combo_u2", "connect_btn_u2"):
-        if dpg.does_item_exist(tag):
-            dpg.configure_item(tag, enabled=enabled)
+def on_connect_click(sender, app_data):
+    """Handle connect/disconnect for the bridge serial port."""
+    global streaming_enabled, _port_mapping
 
-
-def on_connect_click_bridge(sender, app_data):
-    """Handle connect/disconnect for the PIC32CMLE bridge port."""
-    global bridge_active, streaming_enabled, _port_mapping
-
-    if serial_manager_bridge.is_connected():
-        serial_manager_bridge.disconnect()
-        bridge_active = False
+    if serial_manager.is_connected():
+        serial_manager.disconnect()
         streaming_enabled = True
         if dpg.does_item_exist("stream_toggle_btn"):
             dpg.configure_item("stream_toggle_btn", label="Stop Stream")
-        _set_u1_u2_controls_enabled(True)
     else:
-        port_desc = dpg.get_value("port_combo_bridge")
+        port_desc = dpg.get_value("port_combo")
         ports = SerialManager.list_ports()
         port_descs = [p[1] for p in ports]
 
@@ -1831,80 +1730,14 @@ def on_connect_click_bridge(sender, app_data):
             port = None
 
         if not port:
-            dpg.set_value("connection_status_bridge", "Bridge: No port selected")
+            dpg.set_value("connection_status", "No port selected")
             return
 
-        baud = int(dpg.get_value("baud_combo_bridge"))
+        baud = int(dpg.get_value("baud_combo"))
 
-        success, msg = serial_manager_bridge.connect(port, baud)
-        if success:
-            bridge_active = True
-            # Force disconnect U1 and U2
-            if serial_manager_u1.is_connected():
-                serial_manager_u1.disconnect()
-            if serial_manager_u2.is_connected():
-                serial_manager_u2.disconnect()
-            _set_u1_u2_controls_enabled(False)
-        else:
-            dpg.set_value("connection_status_bridge", f"Bridge: Error: {msg}")
-
-
-def on_connect_click_u1(sender, app_data):
-    """Handle connect/disconnect button click for U1 (AVR-DA_U1: A-Z keys)."""
-    global _port_mapping
-    if serial_manager_u1.is_connected():
-        serial_manager_u1.disconnect()
-    else:
-        # Get selected port
-        port_desc = dpg.get_value("port_combo_u1")
-        ports = SerialManager.list_ports()
-        port_descs = [p[1] for p in ports]
-        
-        if port_desc in port_descs:
-            idx = port_descs.index(port_desc)
-            port = _port_mapping[idx] if idx < len(_port_mapping) else None
-        else:
-            port = None
-        
-        if not port:
-            dpg.set_value("connection_status_u1", "U1: No port selected")
-            return
-        
-        # Get baud rate
-        baud = int(dpg.get_value("baud_combo_u1"))
-        
-        success, msg = serial_manager_u1.connect(port, baud)
+        success, msg = serial_manager.connect(port, baud)
         if not success:
-            dpg.set_value("connection_status_u1", f"U1: Error: {msg}")
-
-
-def on_connect_click_u2(sender, app_data):
-    """Handle connect/disconnect button click for U2 (AVR-DA_U2: numerical and miscellaneous keys)."""
-    global _port_mapping
-    if serial_manager_u2.is_connected():
-        serial_manager_u2.disconnect()
-    else:
-        # Get selected port
-        port_desc = dpg.get_value("port_combo_u2")
-        ports = SerialManager.list_ports()
-        port_descs = [p[1] for p in ports]
-        
-        if port_desc in port_descs:
-            idx = port_descs.index(port_desc)
-            port = _port_mapping[idx] if idx < len(_port_mapping) else None
-        else:
-            port = None
-        
-        if not port:
-            dpg.set_value("connection_status_u2", "U2: No port selected")
-            return
-        
-        # Get baud rate
-        baud = int(dpg.get_value("baud_combo_u2"))
-        
-        success, msg = serial_manager_u2.connect(port, baud)
-        if not success:
-            dpg.set_value("connection_status_u2", f"U2: Error: {msg}")
+            dpg.set_value("connection_status", f"Error: {msg}")
 
 
 streaming_enabled = True
@@ -1912,16 +1745,16 @@ streaming_enabled = True
 
 def on_poll_avr_click(sender, app_data):
     """Send a one-shot AVR status query to the bridge."""
-    if serial_manager_bridge.is_connected():
-        serial_manager_bridge.send_avr_status_query()
+    if serial_manager.is_connected():
+        serial_manager.send_avr_status_query()
 
 
 def on_stream_toggle_click(sender, app_data):
     """Toggle cap touch data streaming on the bridge."""
     global streaming_enabled
-    if serial_manager_bridge.is_connected():
+    if serial_manager.is_connected():
         streaming_enabled = not streaming_enabled
-        serial_manager_bridge.send_streaming_command(streaming_enabled)
+        serial_manager.send_streaming_command(streaming_enabled)
         label = "Stop Stream" if streaming_enabled else "Start Stream"
         if dpg.does_item_exist("stream_toggle_btn"):
             dpg.configure_item("stream_toggle_btn", label=label)
@@ -2011,12 +1844,12 @@ def create_ui():
         dpg.add_separator()
         dpg.add_spacer(height=5)
         
-        # Bridge connection (PIC32CMLE merges U1+U2 into single stream)
+        # Serial connection
         with dpg.group(horizontal=True):
-            dpg.add_text("Bridge Port:", color=(100, 255, 150))
+            dpg.add_text("Port:", color=(100, 255, 150))
             dpg.add_combo(
                 items=[],
-                tag="port_combo_bridge",
+                tag="port_combo",
                 width=250
             )
             dpg.add_spacer(width=10)
@@ -2024,60 +1857,14 @@ def create_ui():
             dpg.add_combo(
                 items=[str(b) for b in BAUD_RATES],
                 default_value=str(DEFAULT_BAUD),
-                tag="baud_combo_bridge",
+                tag="baud_combo",
                 width=100
             )
             dpg.add_spacer(width=10)
-            dpg.add_button(label="Connect", tag="connect_btn_bridge", callback=on_connect_click_bridge, width=100)
+            dpg.add_button(label="Connect", tag="connect_btn", callback=on_connect_click, width=100)
             dpg.add_spacer(width=20)
-            dpg.add_text("Bridge: Disconnected", tag="connection_status_bridge", color=(255, 100, 100))
+            dpg.add_text("Disconnected", tag="connection_status", color=(255, 100, 100))
 
-        dpg.add_spacer(height=3)
-
-        # Serial port controls - U1 (AVR-DA_U1: A-Z keys)
-        with dpg.group(horizontal=True):
-            dpg.add_text("U1 Port (A-Z):", color=(100, 200, 255))
-            dpg.add_combo(
-                items=[],
-                tag="port_combo_u1",
-                width=250
-            )
-            dpg.add_spacer(width=10)
-            dpg.add_text("Baud:")
-            dpg.add_combo(
-                items=[str(b) for b in BAUD_RATES],
-                default_value=str(DEFAULT_BAUD),
-                tag="baud_combo_u1",
-                width=100
-            )
-            dpg.add_spacer(width=10)
-            dpg.add_button(label="Connect", tag="connect_btn_u1", callback=on_connect_click_u1, width=100)
-            dpg.add_spacer(width=20)
-            dpg.add_text("U1: Disconnected", tag="connection_status_u1", color=(255, 100, 100))
-        
-        dpg.add_spacer(height=3)
-        
-        # Serial port controls - U2 (AVR-DA_U2: numerical and miscellaneous keys)
-        with dpg.group(horizontal=True):
-            dpg.add_text("U2 Port (Num/Misc):", color=(255, 200, 100))
-            dpg.add_combo(
-                items=[],
-                tag="port_combo_u2",
-                width=250
-            )
-            dpg.add_spacer(width=10)
-            dpg.add_text("Baud:")
-            dpg.add_combo(
-                items=[str(b) for b in BAUD_RATES],
-                default_value=str(DEFAULT_BAUD),
-                tag="baud_combo_u2",
-                width=100
-            )
-            dpg.add_spacer(width=10)
-            dpg.add_button(label="Connect", tag="connect_btn_u2", callback=on_connect_click_u2, width=100)
-            dpg.add_spacer(width=20)
-            dpg.add_text("U2: Disconnected", tag="connection_status_u2", color=(255, 100, 100))
-        
         dpg.add_spacer(height=3)
 
         # Control buttons row
@@ -2239,9 +2026,7 @@ def create_ui():
     
     # Cleanup
     key_forwarder.cleanup()
-    serial_manager_bridge.disconnect()
-    serial_manager_u1.disconnect()
-    serial_manager_u2.disconnect()
+    serial_manager.disconnect()
     dpg.destroy_context()
 
 
