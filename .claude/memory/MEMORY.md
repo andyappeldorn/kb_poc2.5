@@ -1,0 +1,1 @@
+- [MCC pin config update needed](project_mcc-pin-update.md) — MCC files still have old AVR1/2 ↔ AVR3/4 SERCOM mapping; update when ready

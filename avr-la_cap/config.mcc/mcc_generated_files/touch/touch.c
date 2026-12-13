@@ -243,9 +243,6 @@ void touch_init(void)
 	/* Configure touch sensors with Application specific settings */
 	touch_sensors_config();
 
-#if DEF_TOUCH_DATA_STREAMER_ENABLE == 1
-    touchTuneInit();
-#endif
 }
 
 
@@ -314,15 +311,9 @@ void touch_process(void)
         } else {
             measurement_done_touch = 1u;
         }
-    #if DEF_TOUCH_DATA_STREAMER_ENABLE == 1
-        touchTuneNewDataAvailable();
-    #endif
     }
 
     
-#if DEF_TOUCH_DATA_STREAMER_ENABLE == 1
-	touchTuneProcess();
-#endif
 
 }
 uint8_t interrupt_cnt;

@@ -41,6 +41,13 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+/**
+    @ingroup usart0 
+    @def Standard Input Output functions
+    @misradeviation{@required, 21.6} This inclusion is essential for UART module to use Printf function for print the character.
+*/
+/* cppcheck-suppress misra-c2012-21.6 */
+#include <stdio.h>
 #include "../system/system.h"
 #include "uart_drv_interface.h"
 
@@ -53,39 +60,39 @@
 /* Normal Mode, Baud register value */
 #define USART0_BAUD_RATE(BAUD_RATE) ((20000000UL * 64UL / (16UL * (BAUD_RATE))) + 0.5)
 
-#define TouchUART_interface TouchUART
+#define UART0_interface UART0
 
 
-#define TouchUART_Initialize     USART0_Initialize
-#define TouchUART_Deinitialize   USART0_Deinitialize
-#define TouchUART_Write          USART0_Write
-#define TouchUART_Read           USART0_Read
-#define TouchUART_IsRxReady      USART0_IsRxReady
-#define TouchUART_IsTxReady      USART0_IsTxReady
-#define TouchUART_IsTxDone       USART0_IsTxDone
+#define UART0_Initialize     USART0_Initialize
+#define UART0_Deinitialize   USART0_Deinitialize
+#define UART0_Write          USART0_Write
+#define UART0_Read           USART0_Read
+#define UART0_IsRxReady      USART0_IsRxReady
+#define UART0_IsTxReady      USART0_IsTxReady
+#define UART0_IsTxDone       USART0_IsTxDone
 
-#define TouchUART_TransmitEnable       USART0_TransmitEnable
-#define TouchUART_TransmitDisable      USART0_TransmitDisable
-#define TouchUART_TxCollisionDetectionEnable       USART0_TxCollisionDetectionEnable
-#define TouchUART_TxCollisionDetectionDisable      USART0_TxCollisionDetectionDisable
-#define TouchUART_AutoBaudSet          USART0_AutoBaudSet
-#define TouchUART_AutoBaudQuery        USART0_AutoBaudQuery
-#define TouchUART_IsAutoBaudDetectError        USART0_IsAutoBaudDetectError
-#define TouchUART_AutoBaudDetectErrorReset     USART0_AutoBaudDetectErrorReset
-#define TouchUART_BRGCountSet               (NULL)
-#define TouchUART_BRGCountGet               (NULL)
-#define TouchUART_BaudRateSet               (NULL)
-#define TouchUART_BaudRateGet               (NULL)
-#define TouchUART_AutoBaudEventEnableGet    (NULL)
-#define TouchUART_ErrorGet             USART0_ErrorGet
+#define UART0_TransmitEnable       USART0_TransmitEnable
+#define UART0_TransmitDisable      USART0_TransmitDisable
+#define UART0_TxCollisionDetectionEnable       USART0_TxCollisionDetectionEnable
+#define UART0_TxCollisionDetectionDisable      USART0_TxCollisionDetectionDisable
+#define UART0_AutoBaudSet          USART0_AutoBaudSet
+#define UART0_AutoBaudQuery        USART0_AutoBaudQuery
+#define UART0_IsAutoBaudDetectError        USART0_IsAutoBaudDetectError
+#define UART0_AutoBaudDetectErrorReset     USART0_AutoBaudDetectErrorReset
+#define UART0_BRGCountSet               (NULL)
+#define UART0_BRGCountGet               (NULL)
+#define UART0_BaudRateSet               (NULL)
+#define UART0_BaudRateGet               (NULL)
+#define UART0_AutoBaudEventEnableGet    (NULL)
+#define UART0_ErrorGet             USART0_ErrorGet
 
-#define TouchUART_TxCompleteCallbackRegister     (NULL)
-#define TouchUART_RxCompleteCallbackRegister      (NULL)
-#define TouchUART_FramingErrorCallbackRegister USART0_FramingErrorCallbackRegister
-#define TouchUART_OverrunErrorCallbackRegister USART0_OverrunErrorCallbackRegister
-#define TouchUART_ParityErrorCallbackRegister  USART0_ParityErrorCallbackRegister
-#define TouchUART_TxCollisionCallbackRegister  USART0_TxCollisionCallbackRegister
-#define TouchUART_EventCallbackRegister        (NULL)
+#define UART0_TxCompleteCallbackRegister     USART0_TxCompleteCallbackRegister
+#define UART0_RxCompleteCallbackRegister      USART0_RxCompleteCallbackRegister
+#define UART0_FramingErrorCallbackRegister USART0_FramingErrorCallbackRegister
+#define UART0_OverrunErrorCallbackRegister USART0_OverrunErrorCallbackRegister
+#define UART0_ParityErrorCallbackRegister  USART0_ParityErrorCallbackRegister
+#define UART0_TxCollisionCallbackRegister  USART0_TxCollisionCallbackRegister
+#define UART0_EventCallbackRegister        (NULL)
 
 
 /**
@@ -118,7 +125,7 @@ typedef union {
  * @ingroup usart0
  * @brief External object for usart0_interface.
  */
-extern const uart_drv_interface_t TouchUART;
+extern const uart_drv_interface_t UART0;
 
 /**
  * @ingroup usart0
@@ -201,8 +208,53 @@ void USART0_TxCollisionDetectionEnable(void);
  */
 void USART0_TxCollisionDetectionDisable(void);
 
+/**
+ * @ingroup usart0
+ * @brief Enables the USART0 transmitter interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_TransmitInterruptEnable(void);
 
+/**
+ * @ingroup usart0
+ * @brief Disables the USART0 transmitter interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_TransmitInterruptDisable(void);
 
+/**
+ * @ingroup usart0
+ * @brief Enables the USART0 receiver interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_ReceiveInterruptEnable(void);
+
+/**
+ * @ingroup usart0
+ * @brief Disables the USART0 receiver interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_ReceiveInterruptDisable(void);
+
+/**
+ * @ingroup usart0
+ * @brief Enables the USART0 error interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_ErrorInterruptEnable(void);
+
+/**
+ * @ingroup usart0
+ * @brief Disables the USART0 error interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_ErrorInterruptDisable(void);
 
 /**
  * @ingroup usart0
@@ -322,9 +374,57 @@ void USART0_ParityErrorCallbackRegister(void (* callbackHandler)(void));
 void USART0_TxCollisionCallbackRegister(void (* callbackHandler)(void));
 
 
+/**
+ * @ingroup usart0
+ * @brief Interrupt Service Routine (ISR) function to be called upon the transmitter interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_TransmitISR(void);
 
+/**
+ * @ingroup usart0
+ * @brief Registers the function to be called upon the transmitter interrupt.
+ * @param callbackHandler - Function pointer to be called upon the transmitter interrupt
+ * @return None.
+ */
+void USART0_TxCompleteCallbackRegister(void (* callbackHandler)(void));
 
+/**
+ * @ingroup usart0
+ * @brief ISR function to be called upon the receiver interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_ReceiveISR(void);
 
+/**
+ * @ingroup usart0
+ * @brief Registers the function to be called upon the receiver interrupt.
+ * @param callbackHandler - Function pointer to be called upon the receiver interrupt
+ * @return None.
+ */
+void USART0_RxCompleteCallbackRegister(void (* callbackHandler)(void));
+
+/**
+ * @ingroup usart0
+ * @brief ISR function to be called upon the error interrupt.
+ * @param None.
+ * @return None.
+ */
+void USART0_ErrorISR(void);
+
+#if defined(__GNUC__)
+/**
+ * @ingroup usart0
+ * @brief This function to be called for printing the character.
+ * @param [in] character - The data to write the transmit data buffer.
+ * @param [in] stream - To open the file stream.
+ * @return The print status.
+ */
+int USART0_printCHAR(char character, FILE *stream);
+
+#endif
 
 #ifdef __cplusplus  // Provide C++ Compatibility
 

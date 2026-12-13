@@ -39,20 +39,20 @@ extern "C" {
  *============================================================================*/
 
 /*
- * Hardware mapping (from POC2p5_Mainboard_Key_Mappings.md):
+ * Hardware mapping (from POC2.5 schematic):
  *
- *   DRV_I2C_INDEX  SERCOM        Base AVR   Offset AVR
- *   ─────────────  ────────────  ─────────  ──────────
- *   2              SERCOM2 (alt) AVR1       AVR2
- *   3              SERCOM4 (alt) AVR3       AVR4
- *   1              SERCOM1       AVR5       AVR6
- *   0              SERCOM0       AVR7       AVR8
+ *   DRV_I2C_INDEX  SERCOM   Pins        Base AVR   Offset AVR
+ *   ─────────────  ───────  ──────────  ─────────  ──────────
+ *   3              SERCOM4  PA12/PA13   AVR1       AVR2
+ *   2              SERCOM2  PA08/PA09   AVR3       AVR4
+ *   1              SERCOM1  PA16/PA17   AVR5       AVR6
+ *   0              SERCOM0  PA22/PA23   AVR7       AVR8
  */
 typedef enum {
-    AVR_INSTANCE_AVR1 = 0,  /* SERCOM2, base addr  */
-    AVR_INSTANCE_AVR2 = 1,  /* SERCOM2, offset addr */
-    AVR_INSTANCE_AVR3 = 2,  /* SERCOM4, base addr  */
-    AVR_INSTANCE_AVR4 = 3,  /* SERCOM4, offset addr */
+    AVR_INSTANCE_AVR1 = 0,  /* SERCOM4, base addr  */
+    AVR_INSTANCE_AVR2 = 1,  /* SERCOM4, offset addr */
+    AVR_INSTANCE_AVR3 = 2,  /* SERCOM2, base addr  */
+    AVR_INSTANCE_AVR4 = 3,  /* SERCOM2, offset addr */
     AVR_INSTANCE_AVR5 = 4,  /* SERCOM1, base addr  */
     AVR_INSTANCE_AVR6 = 5,  /* SERCOM1, offset addr */
     AVR_INSTANCE_AVR7 = 6,  /* SERCOM0, base addr  */

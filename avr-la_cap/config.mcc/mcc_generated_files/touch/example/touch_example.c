@@ -64,8 +64,6 @@ void touch_mainloop_example(void){
     touch_process();
 
 
-    // If Touch Tuning is enabled, touchTuneProcess() need to be called in the main loop
-    touchTuneProcess();
 
 
     if(measurement_done_touch == 1)

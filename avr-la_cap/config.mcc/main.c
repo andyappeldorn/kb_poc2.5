@@ -35,16 +35,14 @@
 #include "i2c_registers.h"
 #include "mcc_generated_files/system/system.h"
 #include "mcc_generated_files/system/pins.h"
+#include "mcc_generated_files/i2c_client/twi0.h"
+#include <stdio.h>
 
 extern volatile uint8_t measurement_done_touch;
 
 int main(void)
 {
     SYSTEM_Initialize();
-
-    /* Enable pull-ups on TWI0 I2C pins (PC2=SDA, PC3=SCL) — no external pull-ups on board */
-    IO_PC2_SetPullUp();
-    IO_PC3_SetPullUp();
 
     IO_ADDR1_SetDigitalInput();
     IO_ADDR1_SetPullUp();
@@ -57,10 +55,19 @@ int main(void)
 
     I2C_REG_Initialize(addr_offset);
 
+    printf("AVR-LA I2C diag started\r\n");
+    printf("  I2C addr: 0x%02X\r\n", I2C_REG_ADDRESS + addr_offset);
+    printf("  TWIROUTEA: 0x%02X\r\n", PORTMUX.TWIROUTEA);
+    printf("  TWI0.SCTRLA: 0x%02X\r\n", TWI0.SCTRLA);
+    printf("  TWI0.SADDR: 0x%02X\r\n", TWI0.SADDR);
+    printf("  TWI0.SSTATUS: 0x%02X\r\n", TWI0.SSTATUS);
+    printf("  PC2 PINCTRL: 0x%02X\r\n", PORTC.PIN2CTRL);
+    printf("  PC3 PINCTRL: 0x%02X\r\n", PORTC.PIN3CTRL);
+    printf("  PORTC.IN: 0x%02X\r\n", VPORTC.IN);
+
     while (1)
     {
         touch_process();
-        touchTuneProcess();
 
         if (measurement_done_touch == 1)
         {

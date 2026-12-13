@@ -53,7 +53,6 @@
                 "config.mcc/main.c",
                 "config.mcc/mcc_generated_files/system/src/pins.c",
                 "config.mcc/mcc_generated_files/touch/example/touch_example.c",
-                "config.mcc/mcc_generated_files/touch/datastreamer/tuner_avr.c",
                 "config.mcc/mcc_generated_files/touch/touch.c",
                 "config.mcc/mcc_generated_files/uart/src/usart0.c"
             ]

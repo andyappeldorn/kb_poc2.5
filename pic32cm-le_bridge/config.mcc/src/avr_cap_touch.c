@@ -17,18 +17,18 @@ typedef struct {
 } AVR_PORT_CONFIG;
 
 static const AVR_PORT_CONFIG avrConfig[AVR_NUM_INSTANCES] = {
-    /* Port 0: SERCOM2 (alt) — DRV_I2C_INDEX_2 */
-    { DRV_I2C_INDEX_2, AVR_I2C_ADDR_BASE   },  /* AVR1 */
-    { DRV_I2C_INDEX_2, AVR_I2C_ADDR_OFFSET },  /* AVR2 */
-    /* Port 1: SERCOM4 (alt) — DRV_I2C_INDEX_3 */
-    { DRV_I2C_INDEX_3, AVR_I2C_ADDR_BASE   },  /* AVR3 */
-    { DRV_I2C_INDEX_3, AVR_I2C_ADDR_OFFSET },  /* AVR4 */
-    /* Port 2: SERCOM1 — DRV_I2C_INDEX_1 */
-    { DRV_I2C_INDEX_1, AVR_I2C_ADDR_BASE   },  /* AVR5 */
-    { DRV_I2C_INDEX_1, AVR_I2C_ADDR_OFFSET },  /* AVR6 */
-    /* Port 3: SERCOM0 — DRV_I2C_INDEX_0 */
-    { DRV_I2C_INDEX_0, AVR_I2C_ADDR_BASE   },  /* AVR7 */
-    { DRV_I2C_INDEX_0, AVR_I2C_ADDR_OFFSET },  /* AVR8 */
+    /* Port 0: SERCOM4 (PA12/PA13) — DRV_I2C_INDEX_3 */
+    { DRV_I2C_INDEX_3, AVR_I2C_ADDR_OFFSET },  /* AVR1 (ADDR1 grounded → 0x51) */
+    { DRV_I2C_INDEX_3, AVR_I2C_ADDR_BASE   },  /* AVR2 (ADDR1 floating → 0x50) */
+    /* Port 1: SERCOM2 (PA08/PA09) — DRV_I2C_INDEX_2 */
+    { DRV_I2C_INDEX_2, AVR_I2C_ADDR_OFFSET },  /* AVR3 (ADDR1 grounded → 0x51) */
+    { DRV_I2C_INDEX_2, AVR_I2C_ADDR_BASE   },  /* AVR4 (ADDR1 floating → 0x50) */
+    /* Port 2: SERCOM1 (PA16/PA17) — DRV_I2C_INDEX_1 */
+    { DRV_I2C_INDEX_1, AVR_I2C_ADDR_OFFSET },  /* AVR5 (ADDR1 grounded → 0x51) */
+    { DRV_I2C_INDEX_1, AVR_I2C_ADDR_BASE   },  /* AVR6 (ADDR1 floating → 0x50) */
+    /* Port 3: SERCOM0 (PA22/PA23) — DRV_I2C_INDEX_0 */
+    { DRV_I2C_INDEX_0, AVR_I2C_ADDR_OFFSET },  /* AVR7 (ADDR1 grounded → 0x51) */
+    { DRV_I2C_INDEX_0, AVR_I2C_ADDR_BASE   },  /* AVR8 (ADDR1 floating → 0x50) */
 };
 
 /*============================================================================
@@ -255,7 +255,13 @@ AVR_STATUS AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE instance)
 
 void AVR_CAP_TOUCH_ReadAllIdentity(void)
 {
-    AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE_AVR1);
+    for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
+    {
+        if (touchData[i].valid || AVR_CAP_TOUCH_IntPinLow((AVR_INSTANCE)i))
+        {
+            AVR_CAP_TOUCH_ReadIdentity((AVR_INSTANCE)i);
+        }
+    }
 }
 
 void AVR_CAP_TOUCH_RequestIdentityRead(void)

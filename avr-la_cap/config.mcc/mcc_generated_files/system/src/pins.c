@@ -72,8 +72,8 @@ void PIN_MANAGER_Initialize()
     PORTF.DIR = 0x1;
 
   /* PINxCTRL registers Initialization */
-    PORTA.PIN0CTRL = 0x0;
-    PORTA.PIN1CTRL = 0x0;
+    PORTA.PIN0CTRL = 0x8;
+    PORTA.PIN1CTRL = 0x8;
     PORTA.PIN2CTRL = 0x0;
     PORTA.PIN3CTRL = 0x4;
     PORTA.PIN4CTRL = 0x4;
