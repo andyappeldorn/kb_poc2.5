@@ -45,7 +45,7 @@ FUSES =
             | SAMPFREQ_128HZ_gc //SAMPFREQ Sampling frequency is 128 Hz
             | SLEEP_DISABLE_gc //SLEEP Disabled
               ,
-    .BOOTSIZE = 0x0 //BOOTSIZE 0x0
+    .BOOTSIZE = 0x08 //BOOTSIZE 4096 bytes (bootloader section)
               ,
     .CODESIZE = 0x0 //CODESIZE 0x0
               ,

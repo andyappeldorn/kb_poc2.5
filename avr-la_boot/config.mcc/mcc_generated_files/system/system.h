@@ -46,7 +46,6 @@ extern "C" {
 #include "../system/interrupt.h"
 #include "../system/clock.h"
 #include "../i2c_client/twi0.h"
-#include "../uart/usart0.h"
 /**
  * @ingroup systemdriver
  * @brief Initializes the System module. This routine is called only once during system initialization, before calling any other API.

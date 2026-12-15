@@ -107,6 +107,9 @@ void AVR_CAP_TOUCH_SetTaskHandle(void *handle);
 
 void AVR_CAP_TOUCH_EIC_Initialize(void);
 
+AVR_STATUS AVR_CAP_TOUCH_WriteRegister(AVR_INSTANCE instance, uint8_t reg, const uint8_t *data, uint8_t len);
+AVR_STATUS AVR_CAP_TOUCH_ReadRegister(AVR_INSTANCE instance, uint8_t reg, uint8_t *data, uint8_t len);
+
 #ifdef __cplusplus
 }
 #endif

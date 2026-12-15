@@ -6,7 +6,6 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <string.h>
-#include <stdio.h>
 
 /*============================================================================
  * Module state
@@ -117,7 +116,6 @@ void BOOT_REG_Process(void)
     {
         case BOOT_CMD_ERASE_APP:
         {
-            printf("BOOT: erase app\r\n");
             bool ok = NVM_EraseAppSection();
             reg_map[REG_BOOT_STATUS] = ok ? BOOT_STATUS_OK : BOOT_STATUS_ERR_ERASE;
             break;
@@ -127,7 +125,6 @@ void BOOT_REG_Process(void)
         {
             uint16_t addr = ((uint16_t)reg_map[REG_PAGE_ADDR_H] << 8)
                           | reg_map[REG_PAGE_ADDR_L];
-            printf("BOOT: write page 0x%04X\r\n", addr);
 
             if (!NVM_IsAppAddress(addr))
             {
@@ -147,7 +144,6 @@ void BOOT_REG_Process(void)
 
         case BOOT_CMD_VERIFY_CRC:
         {
-            printf("BOOT: verify CRC\r\n");
             uint8_t size_pages = EEPROM_Read(EEPROM_APP_SIZE_PAGES);
             uint16_t stored_crc = (uint16_t)EEPROM_Read(EEPROM_APP_CRC_L)
                                 | ((uint16_t)EEPROM_Read(EEPROM_APP_CRC_H) << 8);
@@ -156,19 +152,16 @@ void BOOT_REG_Process(void)
             if (calc_crc == stored_crc && size_pages > 0)
             {
                 reg_map[REG_BOOT_STATUS] = BOOT_STATUS_OK;
-                printf("BOOT: CRC OK (0x%04X)\r\n", calc_crc);
             }
             else
             {
                 reg_map[REG_BOOT_STATUS] = BOOT_STATUS_ERR_CRC;
-                printf("BOOT: CRC FAIL calc=0x%04X stored=0x%04X\r\n", calc_crc, stored_crc);
             }
             break;
         }
 
         case BOOT_CMD_SET_BOOT_FLAG:
         {
-            printf("BOOT: set boot flag\r\n");
             EEPROM_Write(EEPROM_BOOT_FLAG, BOOT_FLAG_STAY_BOOT);
             reg_map[REG_BOOT_STATUS] = BOOT_STATUS_OK;
             break;
@@ -176,7 +169,6 @@ void BOOT_REG_Process(void)
 
         case BOOT_CMD_BOOT_APP:
         {
-            printf("BOOT: jump to app\r\n");
             uint8_t size_pages = EEPROM_Read(EEPROM_APP_SIZE_PAGES);
             uint16_t stored_crc = (uint16_t)EEPROM_Read(EEPROM_APP_CRC_L)
                                 | ((uint16_t)EEPROM_Read(EEPROM_APP_CRC_H) << 8);

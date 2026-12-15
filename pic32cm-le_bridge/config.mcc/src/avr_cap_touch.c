@@ -304,3 +304,58 @@ void AVR_CAP_TOUCH_EIC_Initialize(void)
 {
     /* Placeholder — EIC rework deferred until EXTINT conflict resolved */
 }
+
+AVR_STATUS AVR_CAP_TOUCH_WriteRegister(AVR_INSTANCE instance, uint8_t reg, const uint8_t *data, uint8_t len)
+{
+    if (instance >= AVR_NUM_INSTANCES || len > 128)
+    {
+        return AVR_STATUS_NOT_INITIALIZED;
+    }
+
+    DRV_HANDLE handle = AVR_GetBusHandle(instance);
+    if (handle == DRV_HANDLE_INVALID)
+    {
+        return AVR_STATUS_NOT_INITIALIZED;
+    }
+
+    uint8_t txBuf[130];
+    txBuf[0] = reg;
+    for (uint8_t i = 0; i < len; i++)
+    {
+        txBuf[1 + i] = data[i];
+    }
+
+    bool success = DRV_I2C_WriteTransfer(
+        handle,
+        AVR_GetAddress(instance),
+        txBuf,
+        (size_t)(1 + len)
+    );
+
+    return success ? AVR_STATUS_OK : AVR_STATUS_I2C_ERROR;
+}
+
+AVR_STATUS AVR_CAP_TOUCH_ReadRegister(AVR_INSTANCE instance, uint8_t reg, uint8_t *data, uint8_t len)
+{
+    if (instance >= AVR_NUM_INSTANCES || len > 128)
+    {
+        return AVR_STATUS_NOT_INITIALIZED;
+    }
+
+    DRV_HANDLE handle = AVR_GetBusHandle(instance);
+    if (handle == DRV_HANDLE_INVALID)
+    {
+        return AVR_STATUS_NOT_INITIALIZED;
+    }
+
+    bool success = DRV_I2C_WriteReadTransfer(
+        handle,
+        AVR_GetAddress(instance),
+        &reg,
+        1,
+        data,
+        len
+    );
+
+    return success ? AVR_STATUS_OK : AVR_STATUS_I2C_ERROR;
+}
