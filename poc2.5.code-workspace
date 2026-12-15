@@ -1,18 +1,27 @@
 {
 	"folders": [
 		{
+			"name": ".claude",
 			"path": ".claude"
 		},
 		{
+			"name": "avr-la_bootloader",
+			"path": "avr-la_bootloader"
+		},
+		{
+			"name": "avr-la_cap",
 			"path": "avr-la_cap"
 		},
 		{
+			"name": "pic32cm-le_bridge",
 			"path": "pic32cm-le_bridge"
 		},
 		{
+			"name": "kb_gui",
 			"path": "kb_gui"
 		},
 		{
+			"name": "docs",
 			"path": "docs"
 		}
 	],
