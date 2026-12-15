@@ -1,0 +1,60 @@
+# avr-la_bootloader development
+
+## Description
+- compact i2c client bootloader for avr-la_cap application project
+- uses same
+  - pinouts
+  - i2c libraries
+  - i2c addressing
+- uses same coding style without sacrificing build size
+- reports to system level application run time commands for consistency
+- receives application file over i2c and writes to memory
+- at reset, crc validates application contents and boots into application
+- mechanism in application code to reset mcu to enter bootloader state upon i2c request
+- nvm - shared with application
+    - bootloader version major and minor in 1 byte
+    - application version major and minor in 1 byte 
+    - flag for bootloader or application run state at startup
+    - checksum
+- serial debug channels
+    - used by agent to self debug issues
+    - avr-la projects
+        - during development include uart libraries to feedback serial debug messages
+        - remove uart libraries once development is completed to save memory
+    - pic32cm project
+        - use usb cdc serial channel for debugging with gui
+
+## Development Steps
+- hand these to the project manager to plan and execute
+- work on deliverables incrementally
+- during development and validation
+1. Inherit avr-la_cap project and refactor using the avr-la_cap project name
+    - inherit so it can be opened in mcc
+    - Verify it builds
+2. Remove touch libraries and references
+    - This will be an i2c client bootloader only, no touch function
+    - Verify it builds
+3. Test bootloader client runs and respond to i2c get info request from the kb_gui
+    - uses same get info request as application project
+    - result - i2c functions
+4. Modify avr-la_cap project
+    - set flag to wait in bootloader to receive application update
+        - if timeout, validate application checksum and jump to it passed
+    - i2c software reset command to execute bootloader
+5. Review PIC32 project to see if anything needs to be changed to pass through bootloader commands.
+6. Modify kb_gui to update AVRs
+    - verify all 8 are reporting first, get firmware version
+    - open a binary file and compare to firmware version currently running
+    - one at a time
+        - send boot flag set command to set boot state flag in AVR
+        - send reset command
+        - ping for ready
+        - send application binary
+        - validate checksum against GUI calculated checksum
+        - write checksum to memory
+        - send boot flag set command if passed
+        - send reset
+    - write all 8 avrs with out of date firmware
+    - report pass/fail status
+
+Once completed create document on what was implemented.
