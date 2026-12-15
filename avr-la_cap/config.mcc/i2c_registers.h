@@ -35,11 +35,29 @@ extern "C" {
 
 #define REG_THRESHOLD_BASE      0xD4    /* DEF_NUM_CHANNELS x uint8_t (RW) */
 #define REG_RECAL_REQUEST       0xF0    /* 4 bytes, 32-bit bitmask (RW) */
+#define REG_BOOT_CMD            0xF4    /* bootloader command (RW) */
 
 #define REG_MAP_SIZE            256
 
 #define REG_RW_START            REG_THRESHOLD_BASE
-#define REG_RW_END              0xF3
+#define REG_RW_END              0xF4
+
+/*============================================================================
+ * Boot commands (shared with bootloader project)
+ *============================================================================*/
+
+#define BOOT_CMD_SET_BOOT_FLAG  0x05
+#define BOOT_CMD_RESET          0x06
+
+/*============================================================================
+ * EEPROM layout (shared with bootloader project)
+ *============================================================================*/
+
+#define EEPROM_BOOT_VERSION     0
+#define EEPROM_APP_VERSION      1
+#define EEPROM_BOOT_FLAG        2
+#define BOOT_FLAG_RUN_APP       0x00
+#define BOOT_FLAG_STAY_BOOT     0xBB
 
 /*============================================================================
  * Status register bits

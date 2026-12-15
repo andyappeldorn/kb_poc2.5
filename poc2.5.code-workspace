@@ -5,8 +5,8 @@
 			"path": ".claude"
 		},
 		{
-			"name": "avr-la_bootloader",
-			"path": "avr-la_bootloader"
+			"name": "avr-la_boot",
+			"path": "avr-la_boot"
 		},
 		{
 			"name": "avr-la_cap",
@@ -25,6 +25,7 @@
 			"path": "docs"
 		},
 		{
+			"name": "private",
 			"path": "private"
 		}
 	],

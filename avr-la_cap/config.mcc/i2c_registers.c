@@ -6,6 +6,28 @@
 #include <avr/interrupt.h>
 #include <string.h>
 
+static void eeprom_wait(void)
+{
+    while (NVMCTRL.STATUS & NVMCTRL_EEBUSY_bm)
+        ;
+}
+
+static void eeprom_write_byte(uint8_t addr, uint8_t data)
+{
+    eeprom_wait();
+    _PROTECTED_WRITE_SPM(NVMCTRL.CTRLA, NVMCTRL_CMD_NOCMD_gv);
+    *(volatile uint8_t *)(EEPROM_START + addr) = data;
+    _PROTECTED_WRITE_SPM(NVMCTRL.CTRLA, NVMCTRL_CMD_EEPERW_gv);
+    eeprom_wait();
+}
+
+static void enter_bootloader(void)
+{
+    eeprom_write_byte(EEPROM_BOOT_FLAG, BOOT_FLAG_STAY_BOOT);
+    cli();
+    _PROTECTED_WRITE(RSTCTRL.SWRR, RSTCTRL_SWRE_bm);
+}
+
 /*============================================================================
  * External touch library structures
  *============================================================================*/
@@ -102,6 +124,8 @@ void I2C_REG_Initialize(uint8_t addr_offset)
 
     TWI0.SADDR  = ((I2C_REG_ADDRESS + addr_offset) << 1);
     TWI0.SCTRLA = TWI_DIEN_bm | TWI_APIEN_bm | TWI_PIEN_bm | TWI_ENABLE_bm;
+
+    eeprom_write_byte(EEPROM_APP_VERSION, I2C_REG_FW_VERSION_VAL);
 }
 
 /*============================================================================
@@ -181,6 +205,13 @@ void I2C_REG_Update(void)
             reg_map[REG_RECAL_REQUEST + 1] = 0;
             reg_map[REG_RECAL_REQUEST + 2] = 0;
             reg_map[REG_RECAL_REQUEST + 3] = 0;
+        }
+
+        uint8_t boot_cmd = reg_map[REG_BOOT_CMD];
+        if (boot_cmd == BOOT_CMD_SET_BOOT_FLAG || boot_cmd == BOOT_CMD_RESET)
+        {
+            reg_map[REG_BOOT_CMD] = 0;
+            enter_bootloader();
         }
     }
 }

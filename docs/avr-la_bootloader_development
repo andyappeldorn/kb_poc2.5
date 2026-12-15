@@ -24,7 +24,7 @@
     - pic32cm project
         - use usb cdc serial channel for debugging with gui
 
-## Development Steps
+## Development Plan
 - hand these to the project manager to plan and execute
 - work on deliverables incrementally
 - during development and validation
