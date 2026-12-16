@@ -19,25 +19,6 @@ out/
 *.log
 
 #####
-# NetBeans directories
-html/
-nbbuild/
-nbdist/
-nbactions.xml
-nb-configuration.xml
-funclist
-# MPLAB X directories - not needed for portability
-**/nbproject/private/
-**/.generated_files/
-**/nbproject/Makefile-*
-**/nbproject/Package-default.bash
-# MPLAB X Build Directories
-[Dd]ebug/
-[Bb]uild/
-[Dd]ist/
-[Dd]isassembly/
-
-#####
 # XC Compiler - Intermediate Build Files
 *.d
 *.pre
