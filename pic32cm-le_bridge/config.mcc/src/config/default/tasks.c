@@ -90,6 +90,9 @@ static void F_AVR_CAP_TOUCH_Tasks(void *pvParameters)
 
     while (true)
     {
+        /* Service identity reads first — poll response depends on this */
+        AVR_CAP_TOUCH_ServiceIdentityRead();
+
         /* 100ms polling fallback until full EIC interrupt support is added */
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
 
@@ -101,10 +104,6 @@ static void F_AVR_CAP_TOUCH_Tasks(void *pvParameters)
                 AVR_CAP_TOUCH_ReadDeltas((AVR_INSTANCE)i);
             }
         }
-
-        /* Service identity read requests from the APP task.
-         * I2C handles are task-bound, so reads must happen here. */
-        AVR_CAP_TOUCH_ServiceIdentityRead();
     }
 }
 

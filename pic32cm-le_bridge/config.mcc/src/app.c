@@ -264,7 +264,7 @@ void APP_Initialize(void)
     appData.readLength = 0;
     appData.identityQueryPending = false;
     appData.identityReadInProgress = false;
-    appData.streamingEnabled = true;
+    appData.streamingEnabled = false;
 }
 
 void APP_Tasks(void)
@@ -301,7 +301,7 @@ void APP_Tasks(void)
                 appData.isReadComplete = false;
                 appData.identityQueryPending = false;
                 appData.identityReadInProgress = false;
-                appData.streamingEnabled = true;
+                appData.streamingEnabled = false;
                 break;
             }
 
@@ -342,7 +342,8 @@ void APP_Tasks(void)
                 break;
             }
 
-            if(appData.isWriteComplete && appData.streamingEnabled)
+            if(appData.isWriteComplete && appData.streamingEnabled
+               && !appData.identityQueryPending && !appData.identityReadInProgress)
             {
                 uint8_t pktLen = CAP_STREAM_BuildPacket(cdcWriteBuffer);
 
