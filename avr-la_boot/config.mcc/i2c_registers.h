@@ -50,6 +50,7 @@ extern "C" {
 #define BOOT_CMD_VERIFY_CRC     0x03
 #define BOOT_CMD_BOOT_APP       0x04
 #define BOOT_CMD_SET_BOOT_FLAG  0x05
+#define BOOT_CMD_STORE_META     0x06    /* write CRC + page count to EEPROM from REG_PAGE_ADDR_H/L (CRC) and REG_PAGE_DATA (count) */
 
 /*============================================================================
  * Boot Status (read from REG_BOOT_STATUS)

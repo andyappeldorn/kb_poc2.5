@@ -88,6 +88,9 @@ static void F_AVR_CAP_TOUCH_Tasks(void *pvParameters)
     AVR_CAP_TOUCH_SetTaskHandle(xTaskGetCurrentTaskHandle());
     AVR_CAP_TOUCH_EIC_Initialize();
 
+    /* Let AVRs boot and initialize TWI before we start polling */
+    vTaskDelay(pdMS_TO_TICKS(500));
+
     while (true)
     {
         /* Service identity reads first — poll response depends on this */
@@ -99,10 +102,12 @@ static void F_AVR_CAP_TOUCH_Tasks(void *pvParameters)
         /* Read all 8 AVRs whose INT pin is asserted (active low) */
         for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
         {
+            if (AVR_CAP_TOUCH_IsPollingSuspended((AVR_INSTANCE)i)) continue;
             if (AVR_CAP_TOUCH_IntPinLow((AVR_INSTANCE)i))
             {
                 AVR_CAP_TOUCH_ReadDeltas((AVR_INSTANCE)i);
             }
+            taskYIELD();
         }
     }
 }
@@ -171,7 +176,7 @@ void SYS_Tasks ( void )
            "AVR_I2C_Tasks",
            512,
            NULL,
-           2U,
+           1U,
            (TaskHandle_t*)NULL
     );
 

@@ -167,6 +167,20 @@ void BOOT_REG_Process(void)
             break;
         }
 
+        case BOOT_CMD_STORE_META:
+        {
+            uint16_t crc = ((uint16_t)reg_map[REG_PAGE_ADDR_H] << 8)
+                         | reg_map[REG_PAGE_ADDR_L];
+            uint8_t pages = reg_map[REG_PAGE_DATA];
+
+            EEPROM_Write(EEPROM_APP_CRC_H, (uint8_t)(crc >> 8));
+            EEPROM_Write(EEPROM_APP_CRC_L, (uint8_t)(crc & 0xFF));
+            EEPROM_Write(EEPROM_APP_SIZE_PAGES, pages);
+
+            reg_map[REG_BOOT_STATUS] = BOOT_STATUS_OK;
+            break;
+        }
+
         case BOOT_CMD_BOOT_APP:
         {
             uint8_t size_pages = EEPROM_Read(EEPROM_APP_SIZE_PAGES);

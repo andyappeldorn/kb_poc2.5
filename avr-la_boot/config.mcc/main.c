@@ -16,6 +16,11 @@ int main(void)
 {
     SYSTEM_Initialize();
 
+    /* Disable TWI until I2C_REG_Initialize configures it fully.
+     * MCC init enables TWI with interrupts disabled (SCTRLA=0x21),
+     * which ACKs addresses but clock-stretches indefinitely. */
+    TWI0.SCTRLA = 0;
+
     IO_ADDR1_SetDigitalInput();
     IO_ADDR1_SetPullUp();
     IO_ADDR2_SetDigitalInput();

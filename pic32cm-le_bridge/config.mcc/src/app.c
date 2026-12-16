@@ -207,6 +207,8 @@ static void APP_ProcessCommand(uint8_t *data, size_t length)
             uint8_t len     = data[4];
             if (len > 128 || length < (size_t)(5 + len)) break;
 
+            AVR_CAP_TOUCH_SuspendPolling((AVR_INSTANCE)avr_idx);
+
             AVR_STATUS st = AVR_CAP_TOUCH_WriteRegister(
                 (AVR_INSTANCE)avr_idx, reg, &data[5], len);
 
@@ -227,6 +229,8 @@ static void APP_ProcessCommand(uint8_t *data, size_t length)
             uint8_t reg     = data[3];
             uint8_t len     = data[4];
             if (len > 128) break;
+
+            AVR_CAP_TOUCH_SuspendPolling((AVR_INSTANCE)avr_idx);
 
             uint8_t *r = cmdResponseBuffer;
             r[0] = APP_CMD_SYNC_BYTE;

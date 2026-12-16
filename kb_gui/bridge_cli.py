@@ -49,7 +49,8 @@ BOOT_CMD_WRITE_PAGE = 0x02
 BOOT_CMD_VERIFY_CRC = 0x03
 BOOT_CMD_BOOT_APP = 0x04
 BOOT_CMD_SET_BOOT_FLAG = 0x05
-BOOT_CMD_RESET = 0x06
+BOOT_CMD_STORE_META = 0x06
+BOOT_CMD_RESET = 0x07
 
 BOOT_STATUS_IDLE = 0x00
 BOOT_STATUS_BUSY = 0x01
@@ -410,20 +411,25 @@ def fwupdate(conn, bin_path):
             fail_count += 1
             continue
 
-        print(f"  Writing EEPROM metadata (CRC=0x{fw_crc:04X}, pages={num_pages})...")
-        boot_write_reg(conn, avr_idx, REG_BOOT_CMD, [0])
-        # Write CRC and size to EEPROM via bootloader registers
-        # We need to write to EEPROM — the bootloader doesn't expose EEPROM write via register.
-        # Instead, we store CRC in the page buffer and add an EEPROM write command.
-        # For now, we'll verify CRC by having the bootloader compute it.
-        # TODO: Add EEPROM write register to bootloader
+        print(f"  Storing EEPROM metadata (CRC=0x{fw_crc:04X}, pages={num_pages})...")
+        boot_write_reg(conn, avr_idx, REG_PAGE_ADDR_H, [fw_crc >> 8, fw_crc & 0xFF])
+        boot_write_reg(conn, avr_idx, REG_PAGE_DATA, [num_pages])
+        boot_send_cmd(conn, avr_idx, BOOT_CMD_STORE_META)
+        status = boot_wait_status(conn, avr_idx, timeout=5.0)
+        if status != BOOT_STATUS_OK:
+            print(f"  FAIL: store metadata status=0x{status:02X}" if status else "  FAIL: store metadata timeout")
+            fail_count += 1
+            continue
+        print(f"  OK: metadata stored")
 
         print(f"  Verifying CRC...")
         boot_send_cmd(conn, avr_idx, BOOT_CMD_VERIFY_CRC)
         status = boot_wait_status(conn, avr_idx, timeout=10.0)
         if status != BOOT_STATUS_OK:
-            print(f"  NOTE: CRC verify status=0x{status:02X}" if status else "  NOTE: CRC verify timeout")
-            print(f"  (EEPROM metadata not yet written — expected for initial flash)")
+            print(f"  FAIL: CRC verify status=0x{status:02X}" if status else "  FAIL: CRC verify timeout")
+            fail_count += 1
+            continue
+        print(f"  OK: CRC verified")
 
         print(f"  Booting application...")
         boot_send_cmd(conn, avr_idx, BOOT_CMD_BOOT_APP)

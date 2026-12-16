@@ -47,7 +47,8 @@ extern "C" {
  *============================================================================*/
 
 #define BOOT_CMD_SET_BOOT_FLAG  0x05
-#define BOOT_CMD_RESET          0x06
+#define BOOT_CMD_STORE_META     0x06
+#define BOOT_CMD_RESET          0x07
 
 /*============================================================================
  * EEPROM layout (shared with bootloader project)

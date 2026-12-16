@@ -110,6 +110,10 @@ void AVR_CAP_TOUCH_EIC_Initialize(void);
 AVR_STATUS AVR_CAP_TOUCH_WriteRegister(AVR_INSTANCE instance, uint8_t reg, const uint8_t *data, uint8_t len);
 AVR_STATUS AVR_CAP_TOUCH_ReadRegister(AVR_INSTANCE instance, uint8_t reg, uint8_t *data, uint8_t len);
 
+void AVR_CAP_TOUCH_SuspendPolling(AVR_INSTANCE instance);
+void AVR_CAP_TOUCH_ResumePolling(AVR_INSTANCE instance);
+bool AVR_CAP_TOUCH_IsPollingSuspended(AVR_INSTANCE instance);
+
 #ifdef __cplusplus
 }
 #endif
