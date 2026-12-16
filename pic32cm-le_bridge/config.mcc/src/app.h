@@ -54,7 +54,10 @@ extern "C" {
 #define APP_CMD_SYNC_BYTE           0x55
 #define APP_CMD_QUERY_AVR_STATUS    0x01
 #define APP_CMD_SET_STREAMING       0x02
+#define APP_CMD_BOOT_WRITE_REG      0x03  /* Write to AVR I2C register */
+#define APP_CMD_BOOT_READ_REG       0x04  /* Read from AVR I2C register */
 #define APP_CMD_RESPONSE_SIZE       28  /* SYNC + CMD + 8*(connected+id+ver) + CHECKSUM */
+#define APP_CMD_BOOT_RESP_MAX       140 /* SYNC + CMD + AVR_IDX + REG + LEN + 128 data + CHECKSUM */
 
 typedef enum
 {

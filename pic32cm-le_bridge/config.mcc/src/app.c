@@ -43,7 +43,10 @@ APP_DATA appData;
 
 static uint8_t CACHE_ALIGN cdcWriteBuffer[APP_CDC_BUFFER_SIZE];
 static uint8_t CACHE_ALIGN cdcReadBuffer[APP_CDC_READ_SIZE];
-static uint8_t CACHE_ALIGN cmdResponseBuffer[APP_CMD_RESPONSE_SIZE];
+static uint8_t CACHE_ALIGN cmdResponseBuffer[APP_CMD_BOOT_RESP_MAX];
+
+static volatile bool bootCmdPending;
+static volatile uint8_t bootCmdResponseLen;
 
 // *****************************************************************************
 // *****************************************************************************
@@ -196,6 +199,65 @@ static void APP_ProcessCommand(uint8_t *data, size_t length)
                 appData.streamingEnabled = (data[2] != 0x00);
             }
             break;
+        case APP_CMD_BOOT_WRITE_REG:
+        {
+            if (length < 6) break;
+            uint8_t avr_idx = data[2];
+            uint8_t reg     = data[3];
+            uint8_t len     = data[4];
+            if (len > 128 || length < (size_t)(5 + len)) break;
+
+            AVR_CAP_TOUCH_SuspendPolling((AVR_INSTANCE)avr_idx);
+
+            AVR_STATUS st = AVR_CAP_TOUCH_WriteRegister(
+                (AVR_INSTANCE)avr_idx, reg, &data[5], len);
+
+            uint8_t *r = cmdResponseBuffer;
+            r[0] = APP_CMD_SYNC_BYTE;
+            r[1] = APP_CMD_BOOT_WRITE_REG;
+            r[2] = avr_idx;
+            r[3] = (st == AVR_STATUS_OK) ? 0x01 : 0x00;
+            r[4] = r[1] ^ r[2] ^ r[3];
+            bootCmdResponseLen = 5;
+            bootCmdPending = true;
+            break;
+        }
+        case APP_CMD_BOOT_READ_REG:
+        {
+            if (length < 5) break;
+            uint8_t avr_idx = data[2];
+            uint8_t reg     = data[3];
+            uint8_t len     = data[4];
+            if (len > 128) break;
+
+            AVR_CAP_TOUCH_SuspendPolling((AVR_INSTANCE)avr_idx);
+
+            uint8_t *r = cmdResponseBuffer;
+            r[0] = APP_CMD_SYNC_BYTE;
+            r[1] = APP_CMD_BOOT_READ_REG;
+            r[2] = avr_idx;
+            r[3] = reg;
+            r[4] = len;
+
+            AVR_STATUS st = AVR_CAP_TOUCH_ReadRegister(
+                (AVR_INSTANCE)avr_idx, reg, &r[5], len);
+
+            if (st != AVR_STATUS_OK)
+            {
+                r[4] = 0;
+                len = 0;
+            }
+
+            uint8_t checksum = 0;
+            for (uint8_t i = 1; i < 5 + len; i++)
+            {
+                checksum ^= r[i];
+            }
+            r[5 + len] = checksum;
+            bootCmdResponseLen = 6 + len;
+            bootCmdPending = true;
+            break;
+        }
         default:
             break;
     }
@@ -265,6 +327,9 @@ void APP_Initialize(void)
     appData.identityQueryPending = false;
     appData.identityReadInProgress = false;
     appData.streamingEnabled = false;
+
+    bootCmdPending = false;
+    bootCmdResponseLen = 0;
 }
 
 void APP_Tasks(void)
@@ -315,6 +380,20 @@ void APP_Tasks(void)
                 appData.isReadComplete = false;
                 APP_ProcessCommand(cdcReadBuffer, appData.readLength);
                 APP_ScheduleCdcRead();
+            }
+
+            if (bootCmdPending && appData.isWriteComplete)
+            {
+                appData.isWriteComplete = false;
+                appData.writeTransferHandle = USB_DEVICE_CDC_TRANSFER_HANDLE_INVALID;
+
+                USB_DEVICE_CDC_Write(USB_DEVICE_CDC_INDEX_0,
+                    &appData.writeTransferHandle,
+                    cmdResponseBuffer, (size_t)bootCmdResponseLen,
+                    USB_DEVICE_CDC_TRANSFER_FLAGS_DATA_COMPLETE);
+
+                bootCmdPending = false;
+                break;
             }
 
             if (appData.identityQueryPending && !appData.identityReadInProgress)
