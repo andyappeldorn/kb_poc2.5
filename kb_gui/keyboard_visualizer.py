@@ -1715,9 +1715,9 @@ def on_connect_click(sender, app_data):
 
     if serial_manager.is_connected():
         serial_manager.disconnect()
-        streaming_enabled = True
+        streaming_enabled = False
         if dpg.does_item_exist("stream_toggle_btn"):
-            dpg.configure_item("stream_toggle_btn", label="Stop Stream")
+            dpg.configure_item("stream_toggle_btn", label="Start Stream")
     else:
         port_desc = dpg.get_value("port_combo")
         ports = SerialManager.list_ports()
@@ -1740,7 +1740,7 @@ def on_connect_click(sender, app_data):
             dpg.set_value("connection_status", f"Error: {msg}")
 
 
-streaming_enabled = True
+streaming_enabled = False
 
 
 def on_poll_avr_click(sender, app_data):
@@ -1873,7 +1873,7 @@ def create_ui():
             dpg.add_spacer(width=10)
             dpg.add_button(label="Poll AVR Status", tag="poll_avr_btn", callback=on_poll_avr_click, width=120)
             dpg.add_spacer(width=10)
-            dpg.add_button(label="Stop Stream", tag="stream_toggle_btn", callback=on_stream_toggle_click, width=120)
+            dpg.add_button(label="Start Stream", tag="stream_toggle_btn", callback=on_stream_toggle_click, width=120)
 
         dpg.add_spacer(height=3)
 

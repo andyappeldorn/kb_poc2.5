@@ -1,0 +1,30 @@
+{
+  // Use IntelliSense to learn about possible attributes.
+  // Hover to view descriptions of existing attributes.
+  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  "version": "0.2.0",
+  "configurations": [
+    // debug
+    {
+      // Note: Properties here can override MPLAB project settings
+      "name": "avr-la_bootloader: Debug - default",
+      "type": "mplab-core-da",
+      "request": "launch",
+      "project": "avr-la_bootloader",
+      "configuration": "default",
+      "stopOnEntry": true,
+      "preLaunchTask": "avr-la_bootloader: default - Build",
+      "program": "${workspaceFolder}/out/avr-la_bootloader/default.elf"
+    },
+    // program only
+    {
+      // Note: Properties here can override MPLAB project settings
+      "name": "avr-la_bootloader: Run - default",
+      "type": "mplab-core-da",
+      "request": "launch",
+      "noDebug": true,
+      "preLaunchTask": "avr-la_bootloader: default - Build",
+      "program": "${workspaceFolder}/out/avr-la_bootloader/default.hex"
+    }
+  ]
+}
