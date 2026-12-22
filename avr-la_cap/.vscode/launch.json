@@ -23,6 +23,7 @@
       "type": "mplab-core-da",
       "request": "launch",
       "noDebug": true,
+      "preLaunchTask": "avr-la_cap: default - Build",
       "program": "${workspaceFolder}/out/avr-la_cap/default.hex"
     }
   ]
