@@ -7,23 +7,24 @@
     // debug
     {
       // Note: Properties here can override MPLAB project settings
-      "name": "avr-la_cap: Debug - default",
+      "name": "avr-la_boot: Debug - default",
       "type": "mplab-core-da",
       "request": "launch",
-      "project": "avr-la_cap",
+      "project": "avr-la_boot",
       "configuration": "default",
       "stopOnEntry": true,
-      "preLaunchTask": "avr-la_cap: default - Build",
-      "program": "${workspaceFolder}/out/avr-la_cap/default.elf"
+      "preLaunchTask": "avr-la_boot: default - Build",
+      "program": "${workspaceFolder}/out/avr-la_boot/default.elf"
     },
     // program only
     {
       // Note: Properties here can override MPLAB project settings
-      "name": "avr-la_cap: Run - default",
+      "name": "avr-la_boot: Run - default",
       "type": "mplab-core-da",
       "request": "launch",
       "noDebug": true,
-      "program": "${workspaceFolder}/out/avr-la_cap/default.hex"
+      "preLaunchTask": "avr-la_boot: default - Build",
+      "program": "${workspaceFolder}/out/avr-la_boot/default.hex"
     }
   ]
 }

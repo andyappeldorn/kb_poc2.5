@@ -114,6 +114,9 @@ void AVR_CAP_TOUCH_SuspendPolling(AVR_INSTANCE instance);
 void AVR_CAP_TOUCH_ResumePolling(AVR_INSTANCE instance);
 bool AVR_CAP_TOUCH_IsPollingSuspended(AVR_INSTANCE instance);
 
+AVR_STATUS AVR_CAP_TOUCH_PolledWriteRead(AVR_INSTANCE instance, const uint8_t *wdata, uint8_t wlen, uint8_t *rdata, uint8_t rlen);
+AVR_STATUS AVR_CAP_TOUCH_PolledWrite(AVR_INSTANCE instance, const uint8_t *wdata, uint8_t wlen);
+
 #ifdef __cplusplus
 }
 #endif

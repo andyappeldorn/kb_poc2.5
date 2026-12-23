@@ -6,12 +6,12 @@
 
 /*
  * AVR32LA28 flash layout with BOOTSIZE fuse:
- *   BOOTSIZE=0x08 → 8 * 512 = 4096 bytes for bootloader (0x0000–0x0FFF)
- *   Application starts at 0x1000.
+ *   BOOTSIZE=0x20 → 32 * 512 = 16384 bytes for bootloader (0x0000–0x3FFF)
+ *   Application starts at 0x4000.
  *   Total flash: 32KB (0x0000–0x7FFF)
  */
 
-#define BOOT_SECTION_SIZE   4096
+#define BOOT_SECTION_SIZE   16384
 #define APP_START_ADDR      BOOT_SECTION_SIZE
 #define FLASH_END_ADDR      0x8000
 #define FLASH_PAGE_SIZE     128

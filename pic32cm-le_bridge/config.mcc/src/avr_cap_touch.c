@@ -4,6 +4,47 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+static void AVR_ForceAllBusIdle(void)
+{
+    sercom_registers_t *sercoms[] = { SERCOM0_REGS, SERCOM1_REGS, SERCOM2_REGS, SERCOM4_REGS };
+    for (uint8_t i = 0; i < 4; i++)
+    {
+        sercom_registers_t *s = sercoms[i];
+
+        /* Force bus state to IDLE so we can issue a transaction */
+        s->I2CM.SERCOM_STATUS = SERCOM_I2CM_STATUS_BUSSTATE(0x01UL);
+        while ((s->I2CM.SERCOM_SYNCBUSY) != 0U) {}
+
+        /* Disable interrupts for this SERCOM — we'll poll the flag */
+        uint8_t savedInten = (uint8_t)s->I2CM.SERCOM_INTENSET;
+        s->I2CM.SERCOM_INTENCLR = (uint8_t)SERCOM_I2CM_INTENCLR_Msk;
+
+        /* Clear flags */
+        s->I2CM.SERCOM_INTFLAG = (uint8_t)SERCOM_I2CM_INTFLAG_Msk;
+
+        /* Send address 0x00 (general call, will NACK) to force bus state machine */
+        s->I2CM.SERCOM_ADDR = 0x00UL;
+        while ((s->I2CM.SERCOM_SYNCBUSY) != 0U) {}
+
+        /* Wait for MB flag (address sent, NACK received) */
+        uint32_t timeout = 10000U;
+        while (((s->I2CM.SERCOM_INTFLAG & SERCOM_I2CM_INTFLAG_MB_Msk) == 0U) && (timeout > 0U))
+        {
+            timeout--;
+        }
+
+        /* Issue STOP to release the bus */
+        s->I2CM.SERCOM_CTRLB |= SERCOM_I2CM_CTRLB_CMD(3UL);
+        while ((s->I2CM.SERCOM_SYNCBUSY) != 0U) {}
+
+        /* Clear all flags */
+        s->I2CM.SERCOM_INTFLAG = (uint8_t)SERCOM_I2CM_INTFLAG_Msk;
+
+        /* Restore interrupts */
+        s->I2CM.SERCOM_INTENSET = savedInten;
+    }
+}
+
 /*============================================================================
  * Per-instance configuration table
  *
@@ -90,6 +131,11 @@ void AVR_CAP_TOUCH_Initialize(void)
     {
         i2cHandle[port] = DRV_I2C_Open(port, DRV_IO_INTENT_READWRITE);
     }
+
+    /* BUSSTATE reverts from IDLE to UNKNOWN after PLIB init if the
+     * physical bus lines are not yet stable.  Force IDLE so the DRV_I2C
+     * IsBusy() check doesn't block indefinitely. */
+    AVR_ForceAllBusIdle();
 
     /* Zero-init all instance data */
     for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
@@ -231,25 +277,13 @@ AVR_STATUS AVR_CAP_TOUCH_ReadIdentity(AVR_INSTANCE instance)
         return AVR_STATUS_NOT_INITIALIZED;
     }
 
-    DRV_HANDLE handle = AVR_GetBusHandle(instance);
-    if (handle == DRV_HANDLE_INVALID)
-    {
-        return AVR_STATUS_NOT_INITIALIZED;
-    }
-
     uint8_t regAddr = AVR_REG_DEVICE_ID;
     uint8_t rxBuf[4];
 
-    bool success = DRV_I2C_WriteReadTransfer(
-        handle,
-        AVR_GetAddress(instance),
-        &regAddr,
-        1,
-        rxBuf,
-        4
-    );
+    AVR_STATUS st = AVR_CAP_TOUCH_PolledWriteRead(
+        instance, &regAddr, 1, rxBuf, 4);
 
-    if (success)
+    if (st == AVR_STATUS_OK)
     {
         touchData[instance].deviceId = rxBuf[0];
         touchData[instance].fwVersion = rxBuf[1];
@@ -268,10 +302,7 @@ void AVR_CAP_TOUCH_ReadAllIdentity(void)
     for (uint8_t i = 0; i < AVR_NUM_INSTANCES; i++)
     {
         if (pollingSuspended[i]) continue;
-        if (touchData[i].valid || AVR_CAP_TOUCH_IntPinLow((AVR_INSTANCE)i))
-        {
-            AVR_CAP_TOUCH_ReadIdentity((AVR_INSTANCE)i);
-        }
+        AVR_CAP_TOUCH_ReadIdentity((AVR_INSTANCE)i);
     }
 }
 
@@ -397,4 +428,133 @@ bool AVR_CAP_TOUCH_IsPollingSuspended(AVR_INSTANCE instance)
         return pollingSuspended[instance];
     }
     return false;
+}
+
+/*============================================================================
+ * Polled I2C — bypasses DRV_I2C to avoid OSAL_WAIT_FOREVER blocking.
+ * Used for boot register operations where a stuck AVR must not hang
+ * the entire bridge.
+ *============================================================================*/
+
+static sercom_registers_t* AVR_GetSercom(AVR_INSTANCE instance)
+{
+    static sercom_registers_t *sercomByDrv[] = {
+        SERCOM0_REGS, SERCOM1_REGS, SERCOM2_REGS, NULL, SERCOM4_REGS
+    };
+    uint8_t idx = avrConfig[instance].drvI2cIndex;
+    if (idx == 3) return SERCOM4_REGS;
+    if (idx < 3) return sercomByDrv[idx];
+    return NULL;
+}
+
+#define POLLED_TIMEOUT 50000U
+
+static bool polled_wait_mb(sercom_registers_t *s)
+{
+    uint32_t t = POLLED_TIMEOUT;
+    while (!(s->I2CM.SERCOM_INTFLAG & SERCOM_I2CM_INTFLAG_MB_Msk) && --t) {}
+    return t > 0;
+}
+
+static bool polled_wait_sb(sercom_registers_t *s)
+{
+    uint32_t t = POLLED_TIMEOUT;
+    while (!(s->I2CM.SERCOM_INTFLAG & SERCOM_I2CM_INTFLAG_SB_Msk) && --t) {}
+    return t > 0;
+}
+
+static void polled_stop(sercom_registers_t *s)
+{
+    s->I2CM.SERCOM_CTRLB |= SERCOM_I2CM_CTRLB_CMD(3UL);
+    while (s->I2CM.SERCOM_SYNCBUSY) {}
+}
+
+static void polled_force_idle(sercom_registers_t *s)
+{
+    s->I2CM.SERCOM_STATUS = (uint16_t)SERCOM_I2CM_STATUS_BUSSTATE(0x01UL);
+    while (s->I2CM.SERCOM_SYNCBUSY) {}
+}
+
+AVR_STATUS AVR_CAP_TOUCH_PolledWriteRead(AVR_INSTANCE instance,
+    const uint8_t *wdata, uint8_t wlen, uint8_t *rdata, uint8_t rlen)
+{
+    if (instance >= AVR_NUM_INSTANCES) return AVR_STATUS_NOT_INITIALIZED;
+
+    sercom_registers_t *s = AVR_GetSercom(instance);
+    if (!s) return AVR_STATUS_NOT_INITIALIZED;
+
+    uint16_t addr = AVR_GetAddress(instance);
+
+    uint8_t savedInten = (uint8_t)s->I2CM.SERCOM_INTENSET;
+    s->I2CM.SERCOM_INTENCLR = (uint8_t)SERCOM_I2CM_INTENCLR_Msk;
+
+    s->I2CM.SERCOM_INTFLAG = (uint8_t)SERCOM_I2CM_INTFLAG_Msk;
+
+    uint8_t busstate = (uint8_t)((s->I2CM.SERCOM_STATUS >> 4) & 0x03);
+    if (busstate != 1) polled_force_idle(s);
+
+    s->I2CM.SERCOM_CTRLB &= ~SERCOM_I2CM_CTRLB_ACKACT_Msk;
+    while (s->I2CM.SERCOM_SYNCBUSY) {}
+
+    /* Write phase: START + addr(W) + data */
+    s->I2CM.SERCOM_ADDR = ((uint32_t)addr << 1U);
+    while (s->I2CM.SERCOM_SYNCBUSY) {}
+
+    if (!polled_wait_mb(s))                     goto fail;
+    if (s->I2CM.SERCOM_STATUS & (SERCOM_I2CM_STATUS_BUSERR_Msk | SERCOM_I2CM_STATUS_ARBLOST_Msk))
+                                                goto fail;
+    if (s->I2CM.SERCOM_STATUS & SERCOM_I2CM_STATUS_RXNACK_Msk)
+                                                goto fail_nack;
+
+    for (uint8_t i = 0; i < wlen; i++)
+    {
+        s->I2CM.SERCOM_DATA = wdata[i];
+        while (s->I2CM.SERCOM_SYNCBUSY) {}
+        if (!polled_wait_mb(s))                 goto fail;
+        if (s->I2CM.SERCOM_STATUS & SERCOM_I2CM_STATUS_RXNACK_Msk)
+                                                goto fail_nack;
+    }
+
+    if (rlen == 0) { polled_stop(s); goto done; }
+
+    /* Read phase: repeated START + addr(R) */
+    s->I2CM.SERCOM_ADDR = ((uint32_t)addr << 1U) | 1UL;
+    while (s->I2CM.SERCOM_SYNCBUSY) {}
+
+    for (uint8_t i = 0; i < rlen; i++)
+    {
+        if (!polled_wait_sb(s))                 goto fail;
+        if (s->I2CM.SERCOM_STATUS & (SERCOM_I2CM_STATUS_BUSERR_Msk | SERCOM_I2CM_STATUS_ARBLOST_Msk))
+                                                goto fail;
+
+        if (i == rlen - 1)
+        {
+            s->I2CM.SERCOM_CTRLB |= SERCOM_I2CM_CTRLB_ACKACT_Msk | SERCOM_I2CM_CTRLB_CMD(3UL);
+        }
+        else
+        {
+            s->I2CM.SERCOM_CTRLB = (s->I2CM.SERCOM_CTRLB & ~SERCOM_I2CM_CTRLB_ACKACT_Msk) | SERCOM_I2CM_CTRLB_CMD(2UL);
+        }
+        while (s->I2CM.SERCOM_SYNCBUSY) {}
+        rdata[i] = (uint8_t)s->I2CM.SERCOM_DATA;
+    }
+
+done:
+    s->I2CM.SERCOM_INTFLAG = (uint8_t)SERCOM_I2CM_INTFLAG_Msk;
+    s->I2CM.SERCOM_INTENSET = savedInten;
+    return AVR_STATUS_OK;
+
+fail_nack:
+fail:
+    polled_stop(s);
+    s->I2CM.SERCOM_INTFLAG = (uint8_t)SERCOM_I2CM_INTFLAG_Msk;
+    polled_force_idle(s);
+    s->I2CM.SERCOM_INTENSET = savedInten;
+    return AVR_STATUS_I2C_ERROR;
+}
+
+AVR_STATUS AVR_CAP_TOUCH_PolledWrite(AVR_INSTANCE instance,
+    const uint8_t *wdata, uint8_t wlen)
+{
+    return AVR_CAP_TOUCH_PolledWriteRead(instance, wdata, wlen, NULL, 0);
 }

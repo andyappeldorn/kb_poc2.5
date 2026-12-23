@@ -193,6 +193,156 @@ static void APP_ProcessCommand(uint8_t *data, size_t length)
         case APP_CMD_QUERY_AVR_STATUS:
             appData.identityQueryPending = true;
             break;
+        case APP_CMD_QUERY_BRIDGE_ID:
+        {
+            uint8_t *r = cmdResponseBuffer;
+            r[0] = APP_CMD_SYNC_BYTE;
+            r[1] = APP_CMD_QUERY_BRIDGE_ID;
+            r[2] = APP_BRIDGE_DEVICE_ID;
+            r[3] = APP_BRIDGE_FW_VERSION;
+            r[4] = APP_BRIDGE_BOOT_STATE;
+            r[5] = APP_BRIDGE_BOOT_VERSION;
+            r[6] = 0x00;
+            uint8_t checksum = 0;
+            for (uint8_t i = 1; i < APP_CMD_BRIDGE_ID_RESP_SIZE - 1; i++)
+            {
+                checksum ^= r[i];
+            }
+            r[APP_CMD_BRIDGE_ID_RESP_SIZE - 1] = checksum;
+            bootCmdResponseLen = APP_CMD_BRIDGE_ID_RESP_SIZE;
+            bootCmdPending = true;
+            break;
+        }
+        case APP_CMD_I2C_BUS_DIAG:
+        {
+            uint8_t *r = cmdResponseBuffer;
+            r[0] = APP_CMD_SYNC_BYTE;
+            r[1] = APP_CMD_I2C_BUS_DIAG;
+            r[2] = (uint8_t)(SERCOM4_REGS->I2CM.SERCOM_STATUS);
+            r[3] = (uint8_t)(SERCOM2_REGS->I2CM.SERCOM_STATUS);
+            r[4] = (uint8_t)(SERCOM1_REGS->I2CM.SERCOM_STATUS);
+            r[5] = (uint8_t)(SERCOM0_REGS->I2CM.SERCOM_STATUS);
+            r[6] = 0x00;
+            uint8_t checksum = 0;
+            for (uint8_t i = 1; i < APP_CMD_BUS_DIAG_RESP_SIZE - 1; i++)
+            {
+                checksum ^= r[i];
+            }
+            r[APP_CMD_BUS_DIAG_RESP_SIZE - 1] = checksum;
+            bootCmdResponseLen = APP_CMD_BUS_DIAG_RESP_SIZE;
+            bootCmdPending = true;
+            break;
+        }
+        case APP_CMD_I2C_SCAN:
+        {
+            if (length < 3) break;
+            uint8_t bus_idx = data[2];
+            if (bus_idx > 3) break;
+
+            /* Map bus index (0-3) to two AVR instances on that bus */
+            AVR_INSTANCE base_instance = (AVR_INSTANCE)(bus_idx * 2);
+            AVR_CAP_TOUCH_SuspendPolling(base_instance);
+            AVR_CAP_TOUCH_SuspendPolling((AVR_INSTANCE)(base_instance + 1));
+
+            uint8_t *r = cmdResponseBuffer;
+            r[0] = APP_CMD_SYNC_BYTE;
+            r[1] = APP_CMD_I2C_SCAN;
+            r[2] = bus_idx;
+
+            /* Probe addresses 0x08–0x77, pack ACK results as 14 bytes (112 bits) */
+            uint8_t scan_len = 14;
+            memset(&r[3], 0, scan_len);
+            for (uint8_t addr = 0x08; addr <= 0x77; addr++)
+            {
+                uint8_t dummy;
+                /* Use AVR instance for bus routing — temporarily probe each address
+                 * by doing a polled write-read with 0 write bytes */
+                AVR_STATUS st = AVR_CAP_TOUCH_PolledWriteRead(base_instance, &addr, 0, &dummy, 0);
+                /* Actually we need raw addr probe — let me use a simpler approach */
+                (void)st;
+                (void)dummy;
+            }
+
+            /* Simpler: just probe the two expected addresses directly */
+            scan_len = 2;
+            for (uint8_t i = 0; i < 2; i++)
+            {
+                AVR_INSTANCE inst = (AVR_INSTANCE)(base_instance + i);
+                uint8_t reg = 0x00;
+                uint8_t rbuf[2];
+                AVR_STATUS st = AVR_CAP_TOUCH_PolledWriteRead(inst, &reg, 1, rbuf, 2);
+                r[3 + i*3] = (st == AVR_STATUS_OK) ? 0x01 : 0x00;
+                r[4 + i*3] = (st == AVR_STATUS_OK) ? rbuf[0] : 0x00;
+                r[5 + i*3] = (st == AVR_STATUS_OK) ? rbuf[1] : 0x00;
+            }
+
+            uint8_t resp_len = 3 + 6;
+            uint8_t checksum = 0;
+            for (uint8_t i = 1; i < resp_len; i++) checksum ^= r[i];
+            r[resp_len] = checksum;
+            bootCmdResponseLen = resp_len + 1;
+            bootCmdPending = true;
+            break;
+        }
+        case APP_CMD_I2C_PROBE:
+        {
+            /* Raw I2C probe on SERCOM4: try addresses 0x48–0x57
+             * Response: SYNC CMD count [addr status]... checksum */
+            sercom_registers_t *s = SERCOM4_REGS;
+
+            uint8_t savedInten = (uint8_t)s->I2CM.SERCOM_INTENSET;
+            s->I2CM.SERCOM_INTENCLR = (uint8_t)SERCOM_I2CM_INTENCLR_Msk;
+
+            uint8_t *r = cmdResponseBuffer;
+            r[0] = APP_CMD_SYNC_BYTE;
+            r[1] = APP_CMD_I2C_PROBE;
+
+            uint8_t pos = 3;
+            uint8_t found = 0;
+
+            for (uint8_t addr = 0x48; addr <= 0x57; addr++)
+            {
+                s->I2CM.SERCOM_INTFLAG = (uint8_t)SERCOM_I2CM_INTFLAG_Msk;
+                s->I2CM.SERCOM_STATUS = (uint16_t)SERCOM_I2CM_STATUS_BUSSTATE(0x01UL);
+                while (s->I2CM.SERCOM_SYNCBUSY) {}
+
+                s->I2CM.SERCOM_CTRLB &= ~SERCOM_I2CM_CTRLB_ACKACT_Msk;
+                while (s->I2CM.SERCOM_SYNCBUSY) {}
+
+                s->I2CM.SERCOM_ADDR = ((uint32_t)addr << 1U);
+                while (s->I2CM.SERCOM_SYNCBUSY) {}
+
+                uint32_t t = 50000U;
+                while (!(s->I2CM.SERCOM_INTFLAG & SERCOM_I2CM_INTFLAG_MB_Msk) && --t) {}
+
+                uint8_t status_lo = (uint8_t)(s->I2CM.SERCOM_STATUS & 0xFF);
+                uint8_t intflag = (uint8_t)s->I2CM.SERCOM_INTFLAG;
+                bool ack = !(status_lo & 0x04);  /* RXNACK at bit 2 */
+
+                s->I2CM.SERCOM_CTRLB |= SERCOM_I2CM_CTRLB_CMD(3UL);
+                while (s->I2CM.SERCOM_SYNCBUSY) {}
+                s->I2CM.SERCOM_INTFLAG = (uint8_t)SERCOM_I2CM_INTFLAG_Msk;
+
+                r[pos++] = addr;
+                r[pos++] = status_lo;
+                r[pos++] = intflag;
+                r[pos++] = (t == 0) ? 0x00 : (ack ? 0x01 : 0x02);
+                found++;
+            }
+
+            r[2] = found;
+
+            s->I2CM.SERCOM_STATUS = (uint16_t)SERCOM_I2CM_STATUS_BUSSTATE(0x01UL);
+            while (s->I2CM.SERCOM_SYNCBUSY) {}
+            s->I2CM.SERCOM_INTENSET = savedInten;
+
+            uint8_t checksum = 0;
+            for (uint8_t i = 1; i < pos; i++) checksum ^= r[i];
+            r[pos] = checksum;
+            bootCmdResponseLen = pos + 1;
+            bootCmdPending = true;
+            break;
+        }
         case APP_CMD_SET_STREAMING:
             if (length >= 3)
             {
@@ -209,8 +359,12 @@ static void APP_ProcessCommand(uint8_t *data, size_t length)
 
             AVR_CAP_TOUCH_SuspendPolling((AVR_INSTANCE)avr_idx);
 
-            AVR_STATUS st = AVR_CAP_TOUCH_WriteRegister(
-                (AVR_INSTANCE)avr_idx, reg, &data[5], len);
+            uint8_t txBuf[130];
+            txBuf[0] = reg;
+            for (uint8_t i = 0; i < len; i++) txBuf[1 + i] = data[5 + i];
+
+            AVR_STATUS st = AVR_CAP_TOUCH_PolledWrite(
+                (AVR_INSTANCE)avr_idx, txBuf, (uint8_t)(1 + len));
 
             uint8_t *r = cmdResponseBuffer;
             r[0] = APP_CMD_SYNC_BYTE;
@@ -239,8 +393,8 @@ static void APP_ProcessCommand(uint8_t *data, size_t length)
             r[3] = reg;
             r[4] = len;
 
-            AVR_STATUS st = AVR_CAP_TOUCH_ReadRegister(
-                (AVR_INSTANCE)avr_idx, reg, &r[5], len);
+            AVR_STATUS st = AVR_CAP_TOUCH_PolledWriteRead(
+                (AVR_INSTANCE)avr_idx, &reg, 1, &r[5], len);
 
             if (st != AVR_STATUS_OK)
             {

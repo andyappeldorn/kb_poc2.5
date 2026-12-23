@@ -5,6 +5,7 @@ No GUI needed — designed for Claude automation.
 
 Usage:
     python bridge_cli.py ports                                # List available COM ports
+    python bridge_cli.py <PORT> info                           # Query PIC32CM bridge identity
     python bridge_cli.py <PORT> poll                          # Query all 8 AVR statuses
     python bridge_cli.py <PORT> poll <count> [interval]       # Repeat poll N times (interval in ms, default 100)
     python bridge_cli.py <PORT> stream on|off                 # Enable/disable streaming
@@ -27,13 +28,20 @@ CMD_QUERY_AVR_STATUS = 0x01
 CMD_SET_STREAMING = 0x02
 CMD_BOOT_WRITE_REG = 0x03
 CMD_BOOT_READ_REG = 0x04
+CMD_QUERY_BRIDGE_ID = 0x05
+CMD_I2C_BUS_DIAG = 0x06
+CMD_I2C_PROBE = 0x08
 CMD_RESPONSE_SIZE = 28
+CMD_BRIDGE_ID_RESP_SIZE = 8
+CMD_BUS_DIAG_RESP_SIZE = 8
 PACKET_SIZE = 120
 AVR_COUNT = 8
 DEFAULT_BAUD = 460800
 
 BOOT_DEVICE_ID = 0xB1
 APP_DEVICE_ID = 0xD1
+BRIDGE_APP_DEVICE_ID = 0xD2
+BRIDGE_BOOT_DEVICE_ID = 0xB2
 BOOT_PAGE_SIZE = 128
 
 REG_DEVICE_ID = 0x00
@@ -120,6 +128,108 @@ def send_poll(conn, quiet=False):
         time.sleep(0.01)
     if not quiet:
         print("ERROR: no response within 5s")
+    return None
+
+
+def send_bridge_id(conn):
+    """Query PIC32CM bridge identity. Returns dict or None on timeout."""
+    conn.reset_input_buffer()
+    conn.write(bytes([CMD_SYNC_BYTE, CMD_QUERY_BRIDGE_ID]))
+    deadline = time.time() + 2.0
+    buf = bytearray()
+    while time.time() < deadline:
+        if conn.in_waiting > 0:
+            buf.extend(conn.read(conn.in_waiting))
+        while len(buf) >= 2:
+            try:
+                idx = buf.index(CMD_SYNC_BYTE)
+            except ValueError:
+                buf.clear()
+                break
+            if idx > 0:
+                del buf[:idx]
+            if len(buf) < CMD_BRIDGE_ID_RESP_SIZE:
+                break
+            packet = bytes(buf[:CMD_BRIDGE_ID_RESP_SIZE])
+            checksum = 0
+            for b in packet[1:CMD_BRIDGE_ID_RESP_SIZE - 1]:
+                checksum ^= b
+            if checksum == packet[-1] and packet[1] == CMD_QUERY_BRIDGE_ID:
+                device_id = packet[2]
+                fw_ver = packet[3]
+                boot_state = packet[4]
+                boot_ver = packet[5]
+                state_str = "application" if boot_state == 0x01 else "bootloader"
+                id_str = "0x{:02X}".format(device_id)
+                if device_id == BRIDGE_APP_DEVICE_ID:
+                    id_str += " (app)"
+                elif device_id == BRIDGE_BOOT_DEVICE_ID:
+                    id_str += " (bootloader)"
+                print("PIC32CM Bridge:")
+                print(f"  Device ID:    {id_str}")
+                print(f"  FW Version:   {fw_ver >> 4}.{fw_ver & 0x0F}")
+                print(f"  Boot State:   0x{boot_state:02X} ({state_str})")
+                print(f"  Boot Version: {boot_ver >> 4}.{boot_ver & 0x0F}" if boot_ver else "  Boot Version: none")
+                return {
+                    "device_id": device_id,
+                    "fw_version": fw_ver,
+                    "boot_state": boot_state,
+                    "boot_version": boot_ver,
+                }
+            else:
+                del buf[0]
+        time.sleep(0.01)
+    print("ERROR: no response")
+    return None
+
+
+def send_bus_diag(conn):
+    """Read I2C SERCOM bus states. Returns dict or None on timeout."""
+    conn.reset_input_buffer()
+    conn.write(bytes([CMD_SYNC_BYTE, CMD_I2C_BUS_DIAG]))
+    deadline = time.time() + 2.0
+    buf = bytearray()
+    bus_names = [
+        ("SERCOM4 (AVR1,2)", "PA12/PA13"),
+        ("SERCOM2 (AVR3,4)", "PA08/PA09"),
+        ("SERCOM1 (AVR5,6)", "PA16/PA17"),
+        ("SERCOM0 (AVR7,8)", "PA22/PA23"),
+    ]
+    busstate_map = {0: "UNKNOWN", 1: "IDLE", 2: "OWNER", 3: "BUSY"}
+    while time.time() < deadline:
+        if conn.in_waiting > 0:
+            buf.extend(conn.read(conn.in_waiting))
+        while len(buf) >= 2:
+            try:
+                idx = buf.index(CMD_SYNC_BYTE)
+            except ValueError:
+                buf.clear()
+                break
+            if idx > 0:
+                del buf[:idx]
+            if len(buf) < CMD_BUS_DIAG_RESP_SIZE:
+                break
+            packet = bytes(buf[:CMD_BUS_DIAG_RESP_SIZE])
+            checksum = 0
+            for b in packet[1:CMD_BUS_DIAG_RESP_SIZE - 1]:
+                checksum ^= b
+            if checksum == packet[-1] and packet[1] == CMD_I2C_BUS_DIAG:
+                print("I2C Bus Diagnostics:")
+                for i in range(4):
+                    status = packet[2 + i]
+                    busstate = busstate_map.get((status >> 4) & 0x03, f"0x{(status >> 4) & 0x03:02X}")
+                    flags = []
+                    if status & 0x01: flags.append("BUSERR")
+                    if status & 0x02: flags.append("ARBLOST")
+                    if status & 0x04: flags.append("RXNACK")
+                    if status & 0x40: flags.append("LOWTOUT")
+                    flag_str = f" [{','.join(flags)}]" if flags else ""
+                    print(f"  {bus_names[i][0]:20s}  bus={busstate:7s}  status=0x{status:02X}{flag_str}")
+                return True
+            else:
+                del buf[0]
+        time.sleep(0.01)
+    print("ERROR: no response")
     return None
 
 
@@ -235,6 +345,7 @@ def boot_write_reg(conn, avr_idx, reg, data):
 
 
 def boot_read_reg(conn, avr_idx, reg, length):
+    """Returns (data_bytes, actual_len) or None on timeout. data_bytes may be empty on I2C error."""
     cmd = bytes([CMD_SYNC_BYTE, CMD_BOOT_READ_REG, avr_idx, reg, length])
     conn.reset_input_buffer()
     conn.write(cmd)
@@ -247,7 +358,7 @@ def boot_read_reg(conn, avr_idx, reg, length):
             if buf[i] == CMD_SYNC_BYTE and buf[i + 1] == CMD_BOOT_READ_REG and i + 5 <= len(buf):
                 dlen = buf[i + 4]
                 if i + 6 + dlen <= len(buf):
-                    return bytes(buf[i + 5:i + 5 + dlen])
+                    return (bytes(buf[i + 5:i + 5 + dlen]), dlen)
         time.sleep(0.01)
     return None
 
@@ -259,9 +370,9 @@ def boot_send_cmd(conn, avr_idx, boot_cmd):
 def boot_wait_status(conn, avr_idx, timeout=10.0):
     deadline = time.time() + timeout
     while time.time() < deadline:
-        data = boot_read_reg(conn, avr_idx, REG_BOOT_STATUS, 1)
-        if data and data[0] != BOOT_STATUS_BUSY:
-            return data[0]
+        result = boot_read_reg(conn, avr_idx, REG_BOOT_STATUS, 1)
+        if result is not None and result[1] > 0 and result[0][0] != BOOT_STATUS_BUSY:
+            return result[0][0]
         time.sleep(0.1)
     return None
 
@@ -364,7 +475,8 @@ def fwupdate(conn, bin_path):
             time.sleep(2)
 
             print(f"  Checking bootloader mode...")
-            data = boot_read_reg(conn, avr_idx, REG_DEVICE_ID, 2)
+            result = boot_read_reg(conn, avr_idx, REG_DEVICE_ID, 2)
+            data = result[0] if result and result[1] > 0 else None
             if data is None or data[0] != BOOT_DEVICE_ID:
                 print(f"  FAIL: {avr_name} did not enter bootloader (got {data})")
                 fail_count += 1
@@ -435,7 +547,8 @@ def fwupdate(conn, bin_path):
         boot_send_cmd(conn, avr_idx, BOOT_CMD_BOOT_APP)
         time.sleep(2)
 
-        data = boot_read_reg(conn, avr_idx, REG_DEVICE_ID, 2)
+        result = boot_read_reg(conn, avr_idx, REG_DEVICE_ID, 2)
+        data = result[0] if result and result[1] > 0 else None
         if data and data[0] == APP_DEVICE_ID:
             print(f"  OK: {avr_name} running application (id=0x{data[0]:02X} ver=0x{data[1]:02X})")
             success_count += 1
@@ -469,7 +582,11 @@ def main():
 
     conn = open_port(port)
     try:
-        if cmd == "poll":
+        if cmd == "info":
+            send_bridge_id(conn)
+        elif cmd == "busdiag":
+            send_bus_diag(conn)
+        elif cmd == "poll":
             if len(sys.argv) >= 4 and sys.argv[3].isdigit():
                 count = int(sys.argv[3])
                 interval = int(sys.argv[4]) if len(sys.argv) >= 5 else 100
@@ -487,6 +604,40 @@ def main():
         elif cmd == "listen":
             duration = float(sys.argv[3]) if len(sys.argv) >= 4 else 2.0
             listen_stream(conn, duration)
+        elif cmd == "probe":
+            conn.reset_input_buffer()
+            conn.write(bytes([CMD_SYNC_BYTE, CMD_I2C_PROBE]))
+            deadline = time.time() + 5.0
+            buf = bytearray()
+            while time.time() < deadline:
+                if conn.in_waiting > 0:
+                    buf.extend(conn.read(conn.in_waiting))
+                for i in range(len(buf) - 1):
+                    if buf[i] == CMD_SYNC_BYTE and buf[i + 1] == CMD_I2C_PROBE and i + 3 <= len(buf):
+                        count = buf[i + 2]
+                        need = 3 + count * 4 + 1
+                        if i + need <= len(buf):
+                            print(f"I2C Probe on SERCOM4 ({count} addresses):")
+                            for j in range(count):
+                                off = i + 3 + j * 4
+                                addr = buf[off]
+                                status = buf[off + 1]
+                                intflag = buf[off + 2]
+                                result = buf[off + 3]
+                                busstate = (status >> 4) & 0x03
+                                bs_names = {0: "UNK", 1: "IDLE", 2: "OWN", 3: "BUSY"}
+                                flags = []
+                                if status & 0x01: flags.append("BUSERR")
+                                if status & 0x02: flags.append("ARBLOST")
+                                if status & 0x04: flags.append("RXNACK")
+                                result_str = {0: "TIMEOUT", 1: "ACK", 2: "NACK"}.get(result, f"0x{result:02X}")
+                                flag_str = f" [{','.join(flags)}]" if flags else ""
+                                print(f"  0x{addr:02X}: {result_str:7s}  status=0x{status:02X} bus={bs_names.get(busstate,'?')}{flag_str}  intflag=0x{intflag:02X}")
+                            break
+                    break
+                time.sleep(0.01)
+            else:
+                print("ERROR: no response (timeout)")
         elif cmd == "readreg":
             if len(sys.argv) < 6:
                 print("Usage: bridge_cli.py <PORT> readreg <avr_idx> <reg_hex> <len>")
@@ -497,11 +648,13 @@ def main():
             send_stream(conn, False)
             time.sleep(0.3)
             conn.reset_input_buffer()
-            data = boot_read_reg(conn, avr_idx, reg, length)
-            if data:
-                print(f"AVR{avr_idx+1} reg 0x{reg:02X} [{length}]: {data.hex()}")
+            result = boot_read_reg(conn, avr_idx, reg, length)
+            if result is None:
+                print("ERROR: no response (timeout)")
+            elif result[1] == 0:
+                print(f"AVR{avr_idx+1}: I2C error (NACK or bus error)")
             else:
-                print("ERROR: no response")
+                print(f"AVR{avr_idx+1} reg 0x{reg:02X} [{result[1]}]: {result[0].hex()}")
         elif cmd == "writereg":
             if len(sys.argv) < 6:
                 print("Usage: bridge_cli.py <PORT> writereg <avr_idx> <reg_hex> <data_hex>")
